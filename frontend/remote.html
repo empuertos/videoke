@@ -16,22 +16,18 @@
     .conn-dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); }
     .conn-dot.offline { background:var(--red); box-shadow:0 0 6px var(--red); }
     .party-code { background:var(--card); border:1px solid var(--gold); color:var(--gold); padding:6px 12px; border-radius:8px; font-size:14px; font-weight:800; font-family:ui-monospace,monospace; display:flex; align-items:center; gap:6px; cursor:pointer; }
-    .party-code span { font-size:12px; opacity:0.7; }
     .help-btn { background:var(--gold); color:#000; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; text-decoration:none; }
     .container { max-width:600px; margin:0 auto; padding:20px 16px; }
     
-    /* NAME INPUT */
     .name-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:16px; }
     .name-label { font-size:12px; font-weight:700; color:var(--gold); margin-bottom:6px; display:block; }
     .name-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:15px; outline:none; }
     .name-input:focus { border-color:var(--gold); }
     
-    /* TABS */
     .tabs { display:flex; gap:8px; margin-bottom:16px; }
-    .tab { flex:1; padding:10px; background:var(--card); border:1px solid var(--border); color:var(--dim); text-align:center; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; }
+    .tab { flex:1; padding:10px; background:var(--card); border:1px solid var(--border); color:var(--dim); text-align:center; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
     .tab.active { background:var(--red); border-color:var(--red); color:#fff; }
     
-    /* SEARCH & PASTE */
     .input-group { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
     .btn-row { display:flex; gap:10px; margin-bottom:12px; }
     .btn-tab { flex:1; padding:10px; background:var(--card2); border:1px solid var(--border); color:#ccc; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
@@ -54,14 +50,11 @@
     .popular-artist { font-size:11px; color:var(--dim); }
     .popular-add { background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:12px; font-weight:800; cursor:pointer; margin-left:10px; }
     .popular-loading { opacity:0.6; pointer-events:none; }
-    .popular-badge { background:linear-gradient(135deg,#f59e0b,#ef4444); color:#fff; font-size:9px; font-weight:800; padding:2px 6px; border-radius:4px; margin-left:8px; text-transform:uppercase; }
     
-    /* NOW SINGING */
     .now-singing { background:linear-gradient(135deg,rgba(255,46,85,0.1),rgba(255,215,0,0.05)); border:1px solid rgba(255,215,0,0.25); border-radius:12px; padding:16px; margin-bottom:20px; }
     .now-label { font-size:11px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
     .now-empty { color:var(--dim); font-style:italic; }
     
-    /* QUEUE */
     .queue-section { margin-bottom:24px; }
     .queue-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
     .queue-title { font-size:13px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; }
@@ -74,31 +67,28 @@
     .queue-song { font-size:12px; color:var(--dim); }
     .queue-empty { text-align:center; padding:30px; color:var(--dim); font-size:13px; }
     
-    /* CONTROLS */
     .controls-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px; }
     .control-btn { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 8px; color:#888; font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:not-allowed; opacity:0.5; }
     .control-btn.unlocked { color:#fff; border-color:var(--gold); opacity:1; cursor:pointer; }
     .control-btn span:first-child { font-size:20px; }
     
-    /* BOTTOM NAV */
     .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; padding:8px 0; padding-bottom:max(8px,env(safe-area-inset-bottom)); z-index:90; }
     .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--dim); font-size:10px; font-weight:700; cursor:pointer; }
     .nav-item.active { color:var(--gold); }
     .nav-icon { font-size:20px; }
     
-    /* ADMIN PANEL */
     .admin-panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; display:none; }
     .admin-panel.show { display:block; }
     .admin-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:10px; outline:none; }
     .admin-input:focus { border-color:var(--gold); }
     .admin-btn { background:var(--gold); color:#000; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; }
     
-    /* TOAST */
     .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:rgba(0,0,0,0.85); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; font-weight:500; z-index:200; opacity:0; transition:all 0.3s; max-width:90%; text-align:center; }
     .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
     
-    /* CHANGE PARTY */
     .change-party-btn { display:block; width:100%; background:transparent; border:1px solid var(--red); color:var(--red); border-radius:8px; padding:10px; font-size:13px; font-weight:700; cursor:pointer; text-align:center; margin-top:16px; }
+    
+    .hidden { display:none !important; }
   </style>
 </head>
 <body>
@@ -108,7 +98,7 @@
       <span class="conn-dot" id="connDot"></span>
       <span id="connText">Connecting...</span>
     </div>
-    <div class="party-code" id="partyCodeDisplay" title="Tap to change party">
+    <div class="party-code" id="partyCodeDisplay" title="Tap to change party" onclick="changePartyCode()">
       <span>✏️</span> <span id="partyCodeText">------</span>
     </div>
     <a href="/faq" target="_blank" class="help-btn">❓ Help</a>
@@ -121,7 +111,7 @@
       <input type="text" class="name-input" id="singerName" placeholder="Type your name here..." maxlength="30">
     </div>
 
-    <!-- SEARCH / PASTE -->
+    <!-- SEARCH / PASTE TABS -->
     <div class="input-group">
       <div class="btn-row">
         <button class="btn-tab active" id="tabSearch" onclick="switchTab('search')">🔍 Search Song</button>
@@ -136,17 +126,17 @@
         <button class="primary-btn" onclick="doSearch()">🔍 Search</button>
       </div>
       
-      <div id="pastePane" style="display:none;">
+      <div id="pastePane" class="hidden">
         <input type="text" class="text-input" id="linkInput" placeholder="Paste YouTube link here...">
         <button class="primary-btn" onclick="reserveLink()">➕ Reserve Song</button>
       </div>
     </div>
 
-    <!-- 🎤 POPULAR KARAOKE — AUTO ALWAYS SHOWS -->
+    <!-- 🎤 POPULAR KARAOKE — ALWAYS SHOWS AUTOMATICALLY -->
     <div class="popular-section">
       <div class="section-title">🔥 POPULAR KARAOKE — TAP TO RESERVE</div>
       <div class="popular-list" id="popularList">
-        <!-- Auto-populated below -->
+        <!-- Auto-populated on page load -->
       </div>
     </div>
 
@@ -165,22 +155,6 @@
       <div class="queue-list" id="queueList">
         <div class="queue-empty">No songs reserved yet</div>
       </div>
-    </div>
-
-    <!-- CONTROLS -->
-    <div class="controls-grid" id="controlsGrid">
-      <button class="control-btn" id="btnPause" onclick="sendControl('pause')">
-        <span>⏸️</span><span>PAUSE</span>
-      </button>
-      <button class="control-btn" id="btnResume" onclick="sendControl('play')">
-        <span>▶️</span><span>RESUME</span>
-      </button>
-      <button class="control-btn" id="btnSkip" onclick="sendControl('skip')">
-        <span>⏭️</span><span>SKIP</span>
-      </button>
-      <button class="control-btn" id="btnStop" onclick="sendControl('stop')">
-        <span>⏹️</span><span>STOP</span>
-      </button>
     </div>
 
     <!-- ADMIN PANEL -->
@@ -202,7 +176,7 @@
     </div>
     <div class="nav-item" onclick="switchNav('queue')">
       <span class="nav-icon">📋</span>
-      <span id="navQueueLabel">Queue</span>
+      <span>Queue</span>
     </div>
     <div class="nav-item" onclick="switchNav('favs')">
       <span class="nav-icon">⭐</span>
@@ -225,7 +199,7 @@
   <script>
     const BACKEND_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'http://localhost:3000';
     
-    // 🎤 AUTO POPULAR SONGS — ALWAYS AVAILABLE
+    // 🎤 AUTO POPULAR SONGS — HARDCODED, NO SERVER NEEDED
     const POPULAR_SONGS = [
       { name: "Tadhana", artist: "Up Dharma Down" },
       { name: "Ikaw", artist: "Yeng Constantino" },
@@ -242,8 +216,39 @@
     let socket = null;
     let partyCode = localStorage.getItem('videoke:partyCode') || '';
     let singerName = localStorage.getItem('videoke:singerName') || '';
-    let adminToken = localStorage.getItem('videoke:adminToken') || '';
+    let adminUnlocked = false;
     let queue = [];
 
-    // INIT
-    document.addEventListener('DOM
+    // ==========================================
+    // 🚀 INITIALIZE
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      renderPopularSongs();
+      
+      if (singerName) document.getElementById('singerName').value = singerName;
+      document.getElementById('singerName').addEventListener('input', e => {
+        singerName = e.target.value;
+        localStorage.setItem('videoke:singerName', singerName);
+      });
+      
+      if (partyCode) {
+        document.getElementById('partyCodeText').textContent = partyCode;
+        connectSocket();
+      } else {
+        askPartyCode();
+      }
+    });
+
+    // ==========================================
+    // 🎤 RENDER POPULAR SONGS — ALWAYS SHOWS
+    // ==========================================
+    function renderPopularSongs() {
+      const container = document.getElementById('popularList');
+      container.innerHTML = '';
+      
+      POPULAR_SONGS.forEach(song => {
+        const item = document.createElement('div');
+        item.className = 'popular-item';
+        item.innerHTML = `
+          <div class="popular-info">
+            <div class="popular-name">🎤 ${
