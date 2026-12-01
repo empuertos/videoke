@@ -1,6 +1,4 @@
 // backend/server.js — VIDEoke backend (Render-ready)
-// Fly.io → Render changes marked with 🔁 RENDER
-
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server as SocketIOServer } from 'socket.io';
@@ -10,25 +8,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/* ─────────────── 🔁 RENDER: config ─────────────── */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT         = Number(process.env.PORT) || 3000;   // Render injects PORT
+const PORT         = Number(process.env.PORT) || 3000;
 const HOST         = '0.0.0.0';
 const DATA_DIR     = process.env.DATA_DIR || path.join(__dirname, 'data');
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || '';
 const ADMIN_SECRET_ENV = process.env.ADMIN_SECRET || '';
-const FRONTEND_URLS = (process.env.FRONTEND_URL || '')
-  .split(',').map((s) => s.trim()).filter(Boolean);
 
-const SESSION_TTL_MS  = 24 * 60 * 60 * 1000; // 24h
-const ADMIN_TOKEN_TTL = 10 * 60 * 1000;      // 10 min idle
+const SESSION_TTL_MS  = 24 * 60 * 60 * 1000;
+const ADMIN_TOKEN_TTL = 10 * 60 * 1000;
 const MAX_PARTIES     = 300;
 const SAVE_DEBOUNCE   = 2000;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-/* ──────────────────────────────────────────────── */
 
-/* ─────────────── AES-256-GCM for admin passwords ─────────────── */
 function loadOrCreateSecret() {
   if (ADMIN_SECRET_ENV) return ADMIN_SECRET_ENV;
   const f = path.join(DATA_DIR, '.secret');
@@ -53,16 +46,14 @@ function decrypt(payload) {
   return Buffer.concat([d.update(enc), d.final()]).toString('utf8');
 }
 
-/* ─────────────── State ─────────────── */
-const sessions    = new Map(); // hostCode → session
-const partyIndex  = new Map(); // partyCode → hostCode
-const adminTokens = new Map(); // token → { hostCode, expiresAt }
-const rateBuckets = new Map(); // `${ip}:${endpoint}` → { count, reset }
-const onlineMap   = new Map(); // ip → lastSeen
+const sessions    = new Map();
+const partyIndex  = new Map();
+const adminTokens = new Map();
+const rateBuckets = new Map();
+const onlineMap   = new Map();
 const allVisitors = new Set();
 let peakOnline    = 0;
 
-/* ─────────────── Helpers ─────────────── */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const randCode = (n) => { let s = ''; const b = crypto.randomBytes(n); for (let i=0;i<n;i++) s += ALPHABET[b[i]%ALPHABET.length]; return s; };
 const randHostCode = () => crypto.randomBytes(9).toString('hex');
@@ -72,10 +63,8 @@ function uniquePartyCode() {
   for (let i = 0; i < 30; i++) { const c = randCode(6); if (!partyIndex.has(c)) return c; }
   return null;
 }
-
 function touchSession(s) { s.lastActivityAt = Date.now(); scheduleSave(); }
 
-/* ─────────────── Persistence ─────────────── */
 let saveTimer = null;
 function scheduleSave() {
   if (saveTimer) return;
@@ -104,23 +93,17 @@ function loadSessions() {
 }
 loadSessions();
 
-/* ─────────────── Express ─────────────── */
 const app = express();
 
-/* 🔁 RENDER: dynamic CORS driven by FRONTEND_URL (comma-separated list) */
+// ✅ FIXED CORS: Payagan ang lahat ng origins para gumana ang Vercel at Mobile
 const corsOptions = {
-  origin: (origin, cb) => {
-    if (!origin) return cb(null, true);                       // native apps / curl
-    if (FRONTEND_URLS.length === 0) return cb(null, true);    // dev fallback
-    if (FRONTEND_URLS.includes(origin)) return cb(null, true);
-    return cb(new Error('CORS: origin not allowed: ' + origin));
-  },
+  origin: true, 
   credentials: true,
 };
+
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '32kb' }));
 
-/* Visitor tracking */
 app.use((req, _res, next) => {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   onlineMap.set(ip, Date.now());
@@ -132,7 +115,6 @@ app.use((req, _res, next) => {
   next();
 });
 
-/* Rate limiter */
 function rateLimit(endpoint, maxPerMin) {
   return (req, res, next) => {
     const ip  = req.ip || req.socket.remoteAddress || 'unknown';
@@ -148,13 +130,10 @@ function rateLimit(endpoint, maxPerMin) {
   };
 }
 
-/* ─────────────── REST: health & stats ─────────────── */
 app.get('/', (_req, res) => {
   res.json({ ok: true, name: 'VIDEoke YT backend', sessions: sessions.size, uptime: process.uptime() });
 });
-
 app.get('/health', (_req, res) => res.json({ ok: true, uptime: process.uptime() }));
-
 app.get('/api/stats', (_req, res) => {
   const now = Date.now();
   let online = 0;
@@ -168,7 +147,6 @@ app.get('/api/stats', (_req, res) => {
   });
 });
 
-/* ─────────────── REST: sessions ─────────────── */
 app.post('/api/session/create', rateLimit('session-create', 5), (_req, res) => {
   if (sessions.size >= MAX_PARTIES) return res.status(503).json({ error: 'Too many active parties' });
   const partyCode = uniquePartyCode();
@@ -235,14 +213,13 @@ app.get('/api/favorites', rateLimit('party', 60), (req, res) => {
   res.json({ favorites: sessions.get(hc).favorites });
 });
 
-/* ─────────────── REST: admin ─────────────── */
 function getSessionFromToken(req) {
   const token = req.headers['x-admin-token'] || req.body?.adminToken;
   if (!token) return null;
   const info = adminTokens.get(token);
   if (!info) return null;
   if (Date.now() > info.expiresAt) { adminTokens.delete(token); return null; }
-  info.expiresAt = Date.now() + ADMIN_TOKEN_TTL; // refresh idle timer
+  info.expiresAt = Date.now() + ADMIN_TOKEN_TTL;
   return sessions.get(info.hostCode) || null;
 }
 
@@ -295,7 +272,6 @@ app.post('/api/admin/kick-all', (req, res) => {
   res.json({ ok: true });
 });
 
-/* ─────────────── REST: content ─────────────── */
 const PIPED_INSTANCES = [
   'https://pipedapi.kavin.rocks',
   'https://pipedapi.adminforge.de',
@@ -317,8 +293,7 @@ async function pipedSearch(instance, q, signal) {
   const res = await fetch(`${instance}/search?q=${encodeURIComponent(q)}&filter=videos`, { signal });
   if (!res.ok) throw new Error('piped ' + res.status);
   const data = await res.json();
-  return (data.items || [])
-    .map((x) => {
+  return (data.items || []).map((x) => {
       const vid = extractVideoId(x.url || x.videoId || '');
       if (!vid) return null;
       return {
@@ -328,8 +303,7 @@ async function pipedSearch(instance, q, signal) {
         thumbnail: x.thumbnail || `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`,
         duration: x.duration || 0,
       };
-    })
-    .filter(Boolean);
+    }).filter(Boolean);
 }
 
 async function ytSearchFallback(q, signal) {
@@ -406,7 +380,6 @@ app.get('/api/yt-info/:videoId', rateLimit('yt-info', 30), async (req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-/* ─────────────── Socket.IO ─────────────── */
 const httpServer = createServer(app);
 const io = new SocketIOServer(httpServer, { cors: corsOptions });
 
@@ -457,7 +430,6 @@ function verifyAdminToken(token, hostCode) {
 }
 
 io.on('connection', (socket) => {
-  /* ── Host ── */
   socket.on('registerHost', ({ hostCode, partyCode }) => {
     let session = null;
     if (hostCode) session = sessions.get(String(hostCode));
@@ -479,7 +451,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  /* ── Guest ── */
   socket.on('registerGuest', ({ partyCode }) => {
     const hc = partyIndex.get(String(partyCode || '').toUpperCase());
     if (!hc) return socket.emit('guestRejected');
@@ -492,7 +463,6 @@ io.on('connection', (socket) => {
     socket.emit('state', { partyCode: s.partyCode, queue: s.queue, nowPlaying: s.nowPlaying });
   });
 
-  /* ── Guest actions ── */
   socket.on('addSong', ({ videoId, title, singer, duetPart }) => {
     if (socket.data.role !== 'guest' && socket.data.role !== 'host') return;
     const session = sessions.get(socket.data.hostCode);
@@ -545,7 +515,6 @@ io.on('connection', (socket) => {
     socket.emit('state', { partyCode: session.partyCode, queue: session.queue, nowPlaying: session.nowPlaying });
   });
 
-  /* ── Host actions ── */
   socket.on('songEnded', () => {
     const session = sessions.get(socket.data.hostCode);
     if (session) advance(session, true);
@@ -587,11 +556,8 @@ io.on('connection', (socket) => {
     if (!session || !verifyAdminToken(adminToken, session.hostCode)) return;
     io.to('host:' + session.hostCode).emit('command', { type: 'volume', value });
   });
-
-  socket.on('disconnect', () => { /* rooms auto-clean */ });
 });
 
-/* ─────────────── Periodic cleanup ─────────────── */
 setInterval(() => {
   const now = Date.now();
   for (const [hc, s] of sessions) {
@@ -607,10 +573,6 @@ setInterval(() => {
   if (sessions.size) scheduleSave();
 }, 60_000);
 
-/* ─────────────── Start ─────────────── */
 httpServer.listen(PORT, HOST, () => {
   console.log(`🎤 Videoke backend listening on ${HOST}:${PORT}`);
-  console.log(`   CORS origins: ${FRONTEND_URLS.length ? FRONTEND_URLS.join(', ') : '(open — dev mode)'}`);
-  console.log(`   DATA_DIR:     ${DATA_DIR}`);
-  console.log(`   YT API key:   ${YOUTUBE_API_KEY ? 'set' : 'not set (Piped only)'}`);
 });
