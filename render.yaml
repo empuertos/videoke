@@ -1,0 +1,25 @@
+# render.yaml — Render Blueprint for VIDEoke YT
+# Deploy: Render Dashboard → New → Blueprint → connect this repo
+
+services:
+  - type: web
+    name: videoke-backend
+    runtime: node
+    plan: free
+    region: singapore              # closest to PH
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "18.17.0"
+      - key: DATA_DIR
+        value: ./data
+      - key: FRONTEND_URL
+        sync: false                # set to your Vercel URL(s), comma-separated
+      - key: YOUTUBE_API_KEY
+        sync: false                # optional but recommended
+      - key: ADMIN_SECRET
+        sync: false                # optional; falls back to ./data/.secret
