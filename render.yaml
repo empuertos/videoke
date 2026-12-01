@@ -1,25 +1,94 @@
-# render.yaml — Render Blueprint for VIDEoke YT
-# Deploy: Render Dashboard → New → Blueprint → connect this repo
+# ───────────────────────────────────────────────────────────────
+# render.yaml — VIDEoke YT
+# Deploy: Render Dashboard → New → Blueprint → connect repo → Apply
+# Docs:   https://render.com/docs/blueprint-spec
+# ───────────────────────────────────────────────────────────────
 
 services:
+
+  # ═══════════════════════════════════════════════════════════════
+  # BACKEND — Node.js + Express + Socket.IO
+  # ═══════════════════════════════════════════════════════════════
   - type: web
     name: videoke-backend
-    runtime: node
+    runtime: node                       # ('env: node' also works)
     plan: free
-    region: singapore              # closest to PH
+    region: singapore                   # closest to PH (oregon|ohio|virginia|frankfurt|singapore)
     rootDir: backend
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /health
-    autoDeploy: true
+    healthCheckPath: /health            # used by Render to detect a live service
+    autoDeploy: true                    # redeploy on every push to main
+
     envVars:
       - key: NODE_VERSION
         value: "18.17.0"
       - key: DATA_DIR
-        value: ./data
+        value: ./data                   # ephemeral on free tier (see disk note below)
+      # Set these three in the Render dashboard after first deploy:
       - key: FRONTEND_URL
-        sync: false                # set to your Vercel URL(s), comma-separated
+        sync: false                     # e.g. https://videoke.vercel.app,https://videoke-frontend.onrender.com
       - key: YOUTUBE_API_KEY
-        sync: false                # optional but recommended
+        sync: false                     # optional; enables YT fallback when Piped is down
       - key: ADMIN_SECRET
-        sync: false                # optional; falls back to ./data/.secret
+        sync: false                     # optional; falls back to ./data/.secret (auto-generated)
+
+    # ⚠️  Persistent disk — requires Starter plan or higher (free tier has none).
+    #     Uncomment BOTH blocks below if you upgrade, then set DATA_DIR=/var/data.
+    # disk:
+    #   name: videoke-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+
+
+  # ═══════════════════════════════════════════════════════════════
+  # FRONTEND — static site (index, faq, host, remote)
+  # ═══════════════════════════════════════════════════════════════
+  # Delete this whole block if you keep the frontend on Vercel.
+  - type: web
+    name: videoke-frontend
+    runtime: static
+    plan: free
+    rootDir: frontend
+    staticPublishPath: .                # no build step — files served as-is
+    autoDeploy: true
+
+    # ─── Pretty URLs (query strings are preserved automatically) ───
+    routes:
+      - type: rewrite
+        source: /faq
+        destination: /faq.html
+      - type: rewrite
+        source: /host
+        destination: /host.html
+      - type: rewrite
+        source: /remote
+        destination: /remote.html
+
+    # ─── Cache & security headers ───
+    headers:
+      # Never cache these — they must always reflect the latest deploy
+      - path: /config.js
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /service-worker.js
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /manifest.json
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest-home.json
+        name: Cache-Control
+        value: no-cache
+
+      # Baseline security hardening on every response
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # microphone=(self) is required for voice search
+      - path: /*
+        name: Permissions-Policy
+        value: microphone=(self), camera=(), geolocation=()
