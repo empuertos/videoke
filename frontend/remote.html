@@ -13,8 +13,10 @@
     .header { position:sticky; top:0; z-index:100; padding:14px 18px; padding-top:max(14px,env(safe-area-inset-top)); background:rgba(10,5,18,0.94); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
     .logo { font-size:22px; font-weight:900; background:linear-gradient(135deg,var(--gold),var(--red)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
     .conn-status { display:flex; align-items:center; gap:6px; font-size:12px; margin-left:auto; }
-    .conn-dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); }
+    .conn-dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); transition:all 0.3s; }
+    .conn-dot.connecting { background:#f59e0b; box-shadow:0 0 6px #f59e0b; animation:pulse 1.5s infinite; }
     .conn-dot.offline { background:var(--red); box-shadow:0 0 6px var(--red); }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
     .party-code { background:var(--card); border:1px solid var(--gold); color:var(--gold); padding:6px 12px; border-radius:8px; font-size:14px; font-weight:800; font-family:ui-monospace,monospace; display:flex; align-items:center; gap:6px; cursor:pointer; }
     .help-btn { background:var(--gold); color:#000; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; text-decoration:none; }
     .container { max-width:600px; margin:0 auto; padding:20px 16px; }
@@ -24,13 +26,9 @@
     .name-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:15px; outline:none; }
     .name-input:focus { border-color:var(--gold); }
     
-    .tabs { display:flex; gap:8px; margin-bottom:16px; }
-    .tab { flex:1; padding:10px; background:var(--card); border:1px solid var(--border); color:var(--dim); text-align:center; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer; }
-    .tab.active { background:var(--red); border-color:var(--red); color:#fff; }
-    
     .input-group { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
     .btn-row { display:flex; gap:10px; margin-bottom:12px; }
-    .btn-tab { flex:1; padding:10px; background:var(--card2); border:1px solid var(--border); color:#ccc; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; }
+    .btn-tab { flex:1; padding:10px; background:var(--card2); border:1px solid var(--border); color:#ccc; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; }
     .btn-tab.active { background:var(--red); border-color:var(--red); color:#fff; }
     .input-wrap { position:relative; }
     .text-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:12px 44px 12px 14px; border-radius:8px; font-size:15px; outline:none; }
@@ -39,7 +37,6 @@
     .primary-btn { width:100%; background:linear-gradient(135deg,var(--green),#22c55e); border:none; border-radius:8px; color:#fff; padding:12px; font-size:15px; font-weight:700; cursor:pointer; margin-top:10px; }
     .primary-btn:hover { opacity:0.9; }
     
-    /* 🎤 POPULAR SONGS — ALWAYS SHOWING */
     .popular-section { margin-bottom:24px; }
     .section-title { font-size:12px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
     .popular-list { display:flex; flex-direction:column; gap:8px; }
@@ -49,7 +46,6 @@
     .popular-name { font-size:14px; font-weight:700; color:#fff; margin-bottom:2px; }
     .popular-artist { font-size:11px; color:var(--dim); }
     .popular-add { background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:12px; font-weight:800; cursor:pointer; margin-left:10px; }
-    .popular-loading { opacity:0.6; pointer-events:none; }
     
     .now-singing { background:linear-gradient(135deg,rgba(255,46,85,0.1),rgba(255,215,0,0.05)); border:1px solid rgba(255,215,0,0.25); border-radius:12px; padding:16px; margin-bottom:20px; }
     .now-label { font-size:11px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
@@ -68,8 +64,8 @@
     .queue-empty { text-align:center; padding:30px; color:var(--dim); font-size:13px; }
     
     .controls-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px; }
-    .control-btn { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 8px; color:#888; font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:not-allowed; opacity:0.5; }
-    .control-btn.unlocked { color:#fff; border-color:var(--gold); opacity:1; cursor:pointer; }
+    .control-btn { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 8px; color:#666; font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; opacity:0.5; }
+    .control-btn.unlocked { color:#fff; border-color:var(--gold); opacity:1; }
     .control-btn span:first-child { font-size:20px; }
     
     .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; padding:8px 0; padding-bottom:max(8px,env(safe-area-inset-bottom)); z-index:90; }
@@ -83,10 +79,18 @@
     .admin-input:focus { border-color:var(--gold); }
     .admin-btn { background:var(--gold); color:#000; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; }
     
-    .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:rgba(0,0,0,0.85); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; font-weight:500; z-index:200; opacity:0; transition:all 0.3s; max-width:90%; text-align:center; }
+    .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:rgba(0,0,0,0.9); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; z-index:200; opacity:0; transition:all 0.3s; max-width:90%; text-align:center; }
     .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
     
-    .change-party-btn { display:block; width:100%; background:transparent; border:1px solid var(--red); color:var(--red); border-radius:8px; padding:10px; font-size:13px; font-weight:700; cursor:pointer; text-align:center; margin-top:16px; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:300; padding:20px; }
+    .modal-content { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; max-width:360px; width:100%; }
+    .modal-title { font-size:16px; font-weight:800; color:var(--gold); margin-bottom:12px; text-align:center; }
+    .modal-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:12px; border-radius:8px; font-size:16px; text-align:center; letter-spacing:4px; font-weight:700; margin-bottom:16px; outline:none; text-transform:uppercase; }
+    .modal-input:focus { border-color:var(--gold); }
+    .modal-buttons { display:flex; gap:10px; }
+    .modal-btn { flex:1; padding:10px; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; border:none; }
+    .modal-btn.cancel { background:var(--card2); color:#ccc; border:1px solid var(--border); }
+    .modal-btn.confirm { background:var(--gold); color:#000; }
     
     .hidden { display:none !important; }
   </style>
@@ -95,8 +99,8 @@
   <div class="header">
     <span class="logo">🎤 VIDEoke YT</span>
     <div class="conn-status">
-      <span class="conn-dot" id="connDot"></span>
-      <span id="connText">Connecting...</span>
+      <span class="conn-dot connecting" id="connDot"></span>
+      <span id="connText">Not Connected</span>
     </div>
     <div class="party-code" id="partyCodeDisplay" title="Tap to change party" onclick="changePartyCode()">
       <span>✏️</span> <span id="partyCodeText">------</span>
@@ -132,12 +136,10 @@
       </div>
     </div>
 
-    <!-- 🎤 POPULAR KARAOKE — ALWAYS SHOWS AUTOMATICALLY -->
+    <!-- 🎤 POPULAR KARAOKE — ALWAYS SHOWS -->
     <div class="popular-section">
       <div class="section-title">🔥 POPULAR KARAOKE — TAP TO RESERVE</div>
-      <div class="popular-list" id="popularList">
-        <!-- Auto-populated on page load -->
-      </div>
+      <div class="popular-list" id="popularList"></div>
     </div>
 
     <!-- NOW SINGING -->
@@ -195,11 +197,21 @@
   <!-- TOAST -->
   <div class="toast" id="toast"></div>
 
+  <!-- PARTY CODE MODAL -->
+  <div class="modal-overlay hidden" id="partyModal">
+    <div class="modal-content">
+      <div class="modal-title">🎤 Enter Party Code</div>
+      <input type="text" class="modal-input" id="partyInput" placeholder="XXXXXX" maxlength="6" autocomplete="off">
+      <div class="modal-buttons">
+        <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn confirm" onclick="submitPartyCode()">Join Party</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>
-    const BACKEND_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'http://localhost:3000';
-    
-    // 🎤 AUTO POPULAR SONGS — HARDCODED, NO SERVER NEEDED
+    // 🎤 AUTO POPULAR SONGS
     const POPULAR_SONGS = [
       { name: "Tadhana", artist: "Up Dharma Down" },
       { name: "Ikaw", artist: "Yeng Constantino" },
@@ -218,37 +230,10 @@
     let singerName = localStorage.getItem('videoke:singerName') || '';
     let adminUnlocked = false;
     let queue = [];
+    let reconnectAttempts = 0;
+    const MAX_RECONNECT = 5;
 
     // ==========================================
-    // 🚀 INITIALIZE
+    // 🚀 START
     // ==========================================
-    document.addEventListener('DOMContentLoaded', () => {
-      renderPopularSongs();
-      
-      if (singerName) document.getElementById('singerName').value = singerName;
-      document.getElementById('singerName').addEventListener('input', e => {
-        singerName = e.target.value;
-        localStorage.setItem('videoke:singerName', singerName);
-      });
-      
-      if (partyCode) {
-        document.getElementById('partyCodeText').textContent = partyCode;
-        connectSocket();
-      } else {
-        askPartyCode();
-      }
-    });
-
-    // ==========================================
-    // 🎤 RENDER POPULAR SONGS — ALWAYS SHOWS
-    // ==========================================
-    function renderPopularSongs() {
-      const container = document.getElementById('popularList');
-      container.innerHTML = '';
-      
-      POPULAR_SONGS.forEach(song => {
-        const item = document.createElement('div');
-        item.className = 'popular-item';
-        item.innerHTML = `
-          <div class="popular-info">
-            <div class="popular-name">🎤 ${
+    document
