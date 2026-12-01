@@ -1,17 +1,19 @@
 {
   "name": "videoke-backend",
-  "version": "3.3.0",
-  "description": "Multi-tenant YouTube karaoke backend",
+  "version": "3.8.0",
+  "private": true,
+  "type": "module",
   "main": "server.js",
-  "engines": { "node": ">=18.17.0" },
+  "engines": {
+    "node": ">=18.17.0"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
   "dependencies": {
-    "compression": "^1.7.4",
+    "cors": "^2.8.5",
     "express": "^4.19.2",
-    "helmet": "^7.1.0",
     "socket.io": "^4.7.5"
   }
 }
