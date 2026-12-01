@@ -2,167 +2,189 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0512">
   <title>VIDEoke YT — Free Karaoke</title>
   <meta name="description" content="Free multi-tenant YouTube karaoke. No ads, no fees, forever.">
   
+  <!-- PWA Manifest -->
   <link rel="manifest" href="/manifest-home.json">
   <link rel="apple-touch-icon" href="/icon-192.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="VIDEoke">
+  
+  <!-- Cache Buster sa config.js para laging updated -->
+  <script src="/config.js?v=2"></script>
 
-  <meta property="og:title" content="🎤 VIDEoke YT — Free Karaoke">
-  <meta property="og:description" content="Start a free karaoke party! Scan the QR, pick a song, and sing. 100% free, no ads, no signup.">
-  <meta property="og:image" content="https://videoke-frontend.vercel.app/preview.jpg">
-  <meta property="og:url" content="https://videoke-frontend.vercel.app/">
-  <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary_large_image">
-
-  <script src="/config.js"></script>
   <style>
-    :root { --gold: #ffd700; --red: #ff2e55; --green: #4ade80; --purple: #a855f7; --bg: #0a0512; --card: #16101f; --dim: #8888a0; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
-    .logo { font-size: 64px; margin-bottom: 10px; animation: float 2.4s ease-in-out infinite; }
-    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-    h1 { font-size: 32px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, var(--gold), var(--red)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
-    .subtitle { color: var(--dim); font-size: 14px; margin-bottom: 16px; max-width: 340px; line-height: 1.6; }
-    
-    .free-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; margin-bottom: 24px; background: linear-gradient(135deg, rgba(74,222,128,0.12), rgba(255,215,0,0.08)); border: 1.5px solid rgba(74,222,128,0.4); border-radius: 24px; font-size: 12px; font-weight: 800; color: #fff; letter-spacing: 0.3px; box-shadow: 0 4px 20px rgba(74,222,128,0.15); }
-    .free-badge .pill-icon { font-size: 15px; }
-    .free-badge .pill-tag { color: var(--green); text-transform: uppercase; font-size: 10px; letter-spacing: 1.5px; padding: 2px 8px; background: rgba(74,222,128,0.15); border-radius: 10px; }
-    
-    .stats-bar { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; justify-content: center; }
-    .stat-chip { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; font-size: 13px; font-weight: 700; color: #fff; transition: all 0.3s; }
-    .stat-chip.highlight { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.08); }
-    .stat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1; box-shadow:0 0 8px var(--green);} 50%{opacity:0.4; box-shadow:0 0 4px var(--green);} }
-    .stat-chip .stat-icon { font-size: 14px; }
-    .stat-chip .stat-label { color: var(--dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-chip .stat-num { font-variant-numeric: tabular-nums; min-width: 12px; display: inline-block; }
-    
-    .btn { padding: 16px 32px; border: none; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; color: #fff; margin: 6px; transition: transform 0.15s, opacity 0.2s; width: 100%; max-width: 340px; -webkit-appearance: none; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-start { background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 6px 24px rgba(34, 197, 94, 0.35); }
-    .btn-join { background: linear-gradient(135deg, var(--red), #ff0044); box-shadow: 0 6px 24px rgba(255, 46, 85, 0.35); }
-    
-    .btn-pwa { background: linear-gradient(135deg, var(--purple), #7e22ce); box-shadow: 0 6px 24px rgba(168, 85, 247, 0.35); margin-top: 10px; display: none; }
-    .btn-pwa.show { display: inline-flex; }
-    
-    .tv-note { margin-top: 20px; margin-bottom: 24px; padding: 16px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; max-width: 340px; width: 100%; font-size: 12px; color: #a0a0b0; line-height: 1.5; text-align: center; }
-    .tv-note b { color: #fff; display: block; margin-bottom: 4px; }
-    
-    .result-card { margin-top: 28px; padding: 24px; background: var(--card); border: 1px solid rgba(255, 215, 0, 0.25); border-radius: 20px; max-width: 420px; width: 100%; display: none; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); }
-    .result-card.show { display: block; animation: fadeIn 0.4s ease; }
-    @keyframes fadeIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
-    .result-card h2 { font-size: 18px; margin-bottom: 16px; color: var(--gold); }
-    .label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 2px; margin-top: 16px; font-weight: 700; }
-    .code-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 36px; font-weight: 900; color: var(--gold); letter-spacing: 8px; padding: 16px; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.2); border-radius: 12px; margin: 8px 0; }
-    .pw-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; font-weight: 800; color: #fff; padding: 12px; background: rgba(255, 46, 85, 0.08); border: 1px solid rgba(255, 46, 85, 0.25); border-radius: 12px; margin-top: 6px; }
-    .warning-box { font-size: 12px; color: var(--gold); margin-top: 16px; line-height: 1.5; padding: 12px; background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.3); border-radius: 10px; }
-    .result-card button { margin-top: 12px; width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; color: #fff; transition: opacity 0.2s; -webkit-appearance: none; }
-    .result-card button:active { transform: scale(0.98); }
-    .btn-open-host { background: linear-gradient(135deg, #22c55e, #16a34a); }
-    .btn-copy { background: #2a1a1a; border: 1px solid #444; margin-top: 8px; }
-    
-    .support-card { margin-top: 40px; padding: 24px 20px; background: linear-gradient(180deg, rgba(255,215,0,0.06) 0%, rgba(10,5,18,0.4) 100%); border: 1px solid rgba(255,215,0,0.22); border-radius: 20px; max-width: 420px; width: 100%; text-align: center; }
-    .support-title { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 0.5px; margin-bottom: 10px; }
-    .support-text { font-size: 12px; line-height: 1.7; color: #c0c0d0; margin-bottom: 18px; }
-    .support-text b { color: #fff; }
-    .support-qr-grid { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
-    .support-qr-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .support-qr-wrap { display: inline-block; padding: 8px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
-    .support-qr { display: block; width: 110px; height: 110px; border-radius: 6px; object-fit: contain; }
-    .support-qr-label { font-size: 10px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
-    @media (max-width: 420px) {
-      .support-qr { width: 92px; height: 92px; }
-      .support-qr-grid { gap: 8px; }
+    :root { 
+      --gold: #ffd700; 
+      --red: #ff2e55; 
+      --green: #4ade80; 
+      --bg: #0a0512; 
+      --card: #16101f; 
+      --card2: #1e1630; 
+      --dim: #8888a0; 
+      --border: rgba(255,255,255,0.08); 
     }
-    .support-hint { font-size: 11px; color: var(--dim); font-style: italic; line-height: 1.5; }
-    .support-thanks { margin-top: 14px; font-size: 11px; color: #a0a0b0; letter-spacing: 0.3px; }
-    .support-thanks b { color: var(--gold); }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { 
+      background: var(--bg); color: #fff; 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+      min-height: 100vh; min-height: 100dvh; 
+      display: flex; flex-direction: column; align-items: center; 
+      padding: 24px 16px; padding-top: max(24px, env(safe-area-inset-top));
+      line-height: 1.5; overflow-x: hidden;
+    }
     
-    .footer { margin-top: 36px; padding: 24px 20px 20px; border-top: 1px solid rgba(255, 255, 255, 0.06); text-align: center; font-size: 12px; color: #666; letter-spacing: 0.5px; line-height: 1.9; max-width: 420px; width: 100%; }
-    .footer b { color: var(--gold); font-weight: 800; }
-    .footer .no-ads { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.3); border-radius: 20px; font-size: 10px; font-weight: 700; color: var(--green); letter-spacing: 0.5px; text-transform: uppercase; }
-    .faq-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; transition: all 0.15s; }
-    .faq-btn:hover { border-color: var(--gold); background: rgba(255,215,0,0.06); }
+    /* Hero Section */
+    .hero { text-align: center; margin-bottom: 24px; margin-top: 20px; }
+    .hero .icon { font-size: 64px; margin-bottom: 8px; filter: drop-shadow(0 4px 10px rgba(255,215,0,0.3)); }
+    .hero h1 { 
+      font-size: 36px; font-weight: 900; letter-spacing: -1px; margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--gold), var(--red)); 
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; 
+    }
+    .hero p { color: var(--dim); font-size: 15px; }
     
-    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
-    .modal-bg.show { display: flex; }
-    .modal { background: var(--card); padding: 24px; border-radius: 20px; max-width: 360px; width: 100%; border: 1px solid #333; }
-    .modal h3 { margin-bottom: 16px; font-size: 18px; }
-    .modal input { width: 100%; padding: 16px; font-size: 22px; text-align: center; background: #1e1630; color: #fff; border: 2px solid #333; border-radius: 12px; letter-spacing: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; margin-bottom: 12px; font-weight: 800; -webkit-appearance: none; }
-    .modal input:focus { outline: none; border-color: var(--gold); }
-    .modal button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; color: #fff; margin-top: 8px; -webkit-appearance: none; }
-    .modal .btn-go { background: linear-gradient(135deg, var(--red), #ff0044); }
-    .modal .btn-cancel { background: #1e1630; border: 1px solid #333; }
+    /* Free Pill */
+    .free-pill { 
+      display: inline-flex; align-items: center; gap: 8px; 
+      padding: 8px 18px; margin-top: 16px; margin-bottom: 24px;
+      background: linear-gradient(135deg, rgba(74,222,128,0.12), rgba(255,215,0,0.08)); 
+      border: 1.5px solid rgba(74,222,128,0.4); border-radius: 30px; font-size: 13px; font-weight: 700; 
+    }
+    .free-pill .tag { color: var(--green); font-size: 11px; letter-spacing: 1px; background: rgba(74,222,128,0.15); padding: 2px 8px; border-radius: 10px; }
+
+    /* Stats Bar */
+    .stats-container { display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 400px; }
+    .stat-box { 
+      flex: 1; min-width: 100px; background: var(--card); border: 1px solid var(--border); 
+      padding: 10px 14px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: 0.5px;
+    }
+    .stat-box .val { color: #fff; font-size: 14px; font-family: ui-monospace, monospace; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    /* Buttons */
+    .actions { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 400px; margin-bottom: 32px; }
+    .btn { 
+      width: 100%; padding: 16px; border-radius: 16px; border: none; font-size: 16px; font-weight: 800; 
+      color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-family: inherit; transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-install { background: linear-gradient(135deg, #8b5cf6, #6d28d9); display: none; }
+    .btn-start { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 20px rgba(16,185,129,0.3); }
+    .btn-join { background: linear-gradient(135deg, var(--red), #e11d48); box-shadow: 0 6px 20px rgba(255,46,85,0.3); }
+
+    /* Info Box */
+    .info-box { 
+      background: var(--card); border: 1px dashed var(--dim); border-radius: 16px; 
+      padding: 20px; text-align: center; font-size: 13px; color: #c0c0d0; line-height: 1.6; width: 100%; max-width: 400px; margin-bottom: 32px;
+    }
+    .info-box .title { font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+
+    /* Support Section */
+    .support-card { 
+      width: 100%; max-width: 400px; background: linear-gradient(180deg, rgba(255,215,0,0.06) 0%, rgba(10,5,18,0.4) 100%); 
+      border: 1px solid rgba(255,215,0,0.22); border-radius: 20px; padding: 24px 20px; text-align: center; margin-bottom: 32px;
+    }
+    .support-title { font-size: 16px; font-weight: 800; color: var(--gold); margin-bottom: 10px; }
+    .support-text { font-size: 12px; line-height: 1.7; color: #c0c0d0; margin-bottom: 16px; }
+    .support-qr-grid { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+    .support-qr-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .support-qr-wrap { display: inline-block; padding: 6px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
+    .support-qr { display: block; width: 80px; height: 80px; border-radius: 6px; object-fit: contain; }
+    .support-qr-label { font-size: 10px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Footer */
+    .footer { text-align: center; font-size: 12px; color: #666; margin-top: auto; padding-bottom: 20px; }
+    .footer a { color: var(--dim); text-decoration: none; font-weight: 700; margin: 0 8px; }
+    .footer a:hover { color: var(--gold); }
+
+    /* Modal */
+    .modal-overlay { 
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); 
+      z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal { 
+      background: var(--card2); width: 100%; max-width: 360px; border-radius: 24px; padding: 24px; 
+      border: 1px solid var(--gold); text-align: center; position: relative;
+      animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    .modal h3 { font-size: 20px; margin-bottom: 8px; color: var(--gold); }
+    .modal p { font-size: 13px; color: var(--dim); margin-bottom: 20px; }
+    .modal input { 
+      width: 100%; padding: 16px; text-align: center; font-size: 24px; font-family: ui-monospace, monospace; 
+      letter-spacing: 5px; background: rgba(0,0,0,0.5); border: 2px solid var(--dim); color: #fff; 
+      border-radius: 12px; margin-bottom: 16px; outline: none; transition: border-color 0.2s;
+    }
+    .modal input:focus { border-color: var(--gold); }
+    .modal .btn-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--dim); font-size: 24px; cursor: pointer; }
+    
+    .credentials-box { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left; }
+    .cred-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
+    .cred-row:last-child { margin-bottom: 0; }
+    .cred-label { color: var(--dim); }
+    .cred-val { font-family: ui-monospace, monospace; font-weight: 700; color: var(--gold); letter-spacing: 1px; }
   </style>
 </head>
 <body>
-  <div class="logo">🎤</div>
-  <h1>VIDEoke YT</h1>
-  <div class="subtitle">Start your own karaoke party or join one</div>
 
-  <div class="free-badge">
-    <span class="pill-icon">🎉</span>
-    <span class="pill-tag">FREE</span>
-    <span>No fees · No ads · No signup · Anyone can use it</span>
+  <div class="hero">
+    <div class="icon">🎤</div>
+    <h1>VIDEoke YT</h1>
+    <p>Start your own karaoke party or join one</p>
   </div>
 
-  <div class="stats-bar" id="statsBar">
-    <div class="stat-chip" id="chipOnline">
-      <span class="stat-dot"></span>
-      <span class="stat-num" id="statOnline">—</span>
-      <span class="stat-label">online</span>
+  <div class="free-pill">
+    <span style="font-size: 16px;">🎉</span>
+    <span class="tag">FREE</span>
+    <span style="color:#c0c0d0;">No fees · No ads · No signup</span>
+  </div>
+
+  <!-- LIVE STATS -->
+  <div class="stats-container">
+    <div class="stat-box">
+      <div class="dot"></div> 
+      <span class="val" id="stat-online">—</span> ONLINE
     </div>
-    <div class="stat-chip">
-      <span class="stat-icon">🎉</span>
-      <span class="stat-num" id="statParties">—</span>
-      <span class="stat-label">parties</span>
+    <div class="stat-box">
+      🎉 <span class="val" id="stat-parties">—</span> PARTIES
     </div>
-    <div class="stat-chip">
-      <span class="stat-icon">👥</span>
-      <span class="stat-num" id="statVisitors">—</span>
-      <span class="stat-label">visitors</span>
+    <div class="stat-box">
+      👥 <span class="val" id="stat-visitors">—</span> VISITORS
     </div>
   </div>
 
-  <!-- PWA INSTALL BUTTON -->
-  <button id="installBtn" class="btn btn-pwa" style="display: none;">📲 Install VIDEoke (Home)</button>
+  <!-- MAIN BUTTONS -->
+  <div class="actions">
+    <button class="btn btn-install" id="installBtn" onclick="installPWA()">
+      📲 Install VIDEoke (Home)
+    </button>
 
-  <button class="btn btn-start" id="startBtn" onclick="createSession()">🎉 Start New Karaoke</button>
-  <button class="btn btn-join" onclick="openJoinModal()">📱 Join a Party</button>
+    <button class="btn btn-start" id="startBtn" onclick="startKaraoke()">
+      🎉 Start New Karaoke
+    </button>
 
-  <!-- TV NOTE -->
-  <div class="tv-note">
-    <b>📺 Using a Smart TV?</b>
+    <button class="btn btn-join" onclick="openJoinModal()">
+      📱 Join a Party
+    </button>
+  </div>
+
+  <!-- SMART TV INFO -->
+  <div class="info-box">
+    <div class="title">📺 Using a Smart TV?</div>
     No need to download anything. Just open this website in your TV's web browser and tap "Start New Karaoke".
   </div>
 
-  <div class="result-card" id="resultCard">
-    <h2>🎉 Your Party is Ready!</h2>
-    <div class="label">Party Code</div>
-    <div class="code-box" id="displayPartyCode">------</div>
-    <div class="label">Admin Password</div>
-    <div class="pw-box" id="displayAdminPw">--------</div>
-    <div class="warning-box">
-      👆 <b>REMINDER:</b> When you open the Host Screen, tap the screen once to enable Auto-Play!
-    </div>
-    <button class="btn-open-host" onclick="openHostScreen()">📺 Open Host Screen on This Device</button>
-    <button class="btn-copy" onclick="copyToClipboard(currentSession.adminPassword)">📋 Copy Admin Password</button>
-    <button class="btn-copy" onclick="copyToClipboard(guestLink())">🔗 Copy Guest Link</button>
-  </div>
-
+  <!-- SUPPORT SECTION -->
   <div class="support-card">
     <div class="support-title">💝 Support the Developer</div>
     <div class="support-text">
       VIDEoke YT is <b>100% free forever</b> — no fees, no ads, no paywalls, no signup. Anyone can start a party in seconds.
-      <br><br>
-      If this app made your karaoke night better, you're welcome to send a small thank-you tip. <b>Totally optional</b> — you can keep using it for free, always. 🙏
     </div>
 
     <div class="support-qr-grid">
@@ -185,174 +207,225 @@
         <div class="support-qr-label">💜 PalawanPay</div>
       </div>
     </div>
-
-    <div class="support-hint">📱 Scan any QR with your phone camera</div>
-    <div class="support-thanks">Every tip keeps the servers running. <b>Thank you! 🎤</b></div>
   </div>
 
+  <!-- FOOTER -->
   <div class="footer">
-    <div style="font-size:14px; color:#8888a0; font-weight:700; letter-spacing:1px; margin-bottom:8px;">🎤 VIDEoke YT</div>
-    <div>Created with <span style="color:var(--red)">❤️</span> by <b>Steve</b></div>
-    <div class="no-ads">✅ 0 ads · 0 trackers · Always free</div>
-    <div>
-      <a class="faq-btn" href="/faq">❓ FAQ &amp; About</a>
+    <div style="margin-bottom: 12px;">
+      <a href="/faq">❓ Help / FAQ</a>
+      <a href="https://github.com/empuertos/videoke" target="_blank" rel="noopener">📖 GitHub</a>
     </div>
-    <div style="margin-top:8px; font-size:10px; opacity:0.55; letter-spacing:1px; text-transform:uppercase;">© <span id="copyrightYear"></span> · All rights reserved</div>
+    <div>Created with ❤️ by <b>Steve</b> · © <span id="year"></span></div>
   </div>
 
-  <div class="modal-bg" id="joinModal">
+  <!-- MODAL: JOIN PARTY -->
+  <div class="modal-overlay" id="joinModal">
     <div class="modal">
+      <button class="btn-close" onclick="closeJoinModal()">×</button>
       <h3>📱 Join a Party</h3>
-      <input type="text" id="joinCodeInput" placeholder="ABC123" maxlength="6" autocomplete="off">
-      <button class="btn-go" onclick="submitJoinCode()">Join Party</button>
-      <button class="btn-cancel" onclick="closeJoinModal()">Cancel</button>
+      <p>Enter the 6-character code shown on the TV screen.</p>
+      <input type="text" id="partyCodeInput" placeholder="XXXXXX" maxlength="6" autocomplete="off" oninput="this.value = this.value.toUpperCase()">
+      <button class="btn btn-join" onclick="submitJoin()">Join Party</button>
+      <p id="joinError" style="color: var(--red); margin-top: 12px; margin-bottom: 0; font-weight: 700; display: none;">❌ Invalid Party Code</p>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION CREATED -->
+  <div class="modal-overlay" id="sessionModal">
+    <div class="modal">
+      <h3>🎉 Karaoke Started!</h3>
+      <p>Save these details. You'll need them to control the party.</p>
+      
+      <div class="credentials-box">
+        <div class="cred-row">
+          <span class="cred-label">Party Code:</span>
+          <span class="cred-val" id="disp-party-code">------</span>
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">Admin Password:</span>
+          <span class="cred-val" id="disp-admin-pw">--------</span>
+        </div>
+      </div>
+      
+      <button class="btn btn-start" id="openHostBtn" onclick="openHostScreen()">📺 Open Host Screen</button>
     </div>
   </div>
 
   <script>
-    const API = (window.VIDEOKE_CONFIG?.BACKEND_URL) || 'http://localhost:3000';
-    let currentSession = null;
-
-    // --- PWA INSTALL LOGIC (HOME) ---
-    let deferredPrompt;
-    const installBtn = document.getElementById('installBtn');
+    // Eksaktong Render URL mo
+    const API_URL = 'https://videoke.onrender.com';
     
-    // Check if already installed as standalone
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isStandalone) {
-      installBtn.style.display = 'none';
-    } else {
-      // Ipakita ang button by default, kahit walang beforeinstallprompt (para may fallback instructions)
-      installBtn.style.display = 'inline-flex';
-    }
+    // Global variable para sa session na gagawin
+    let currentHostCode = null;
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = 'inline-flex';
-    });
+    document.getElementById('year').textContent = new Date().getFullYear();
 
-    installBtn.addEventListener('click', async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') installBtn.style.display = 'none';
-        deferredPrompt = null;
-      } else {
-        if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) {
-          alert("📱 To install on iPhone:\n1. Tap the 'Share' button at the bottom.\n2. Scroll down and tap 'Add to Home Screen'.");
-        } else {
-          alert("📱 To install:\n1. Tap the browser menu (3 dots).\n2. Select 'Install App' or 'Add to Home Screen'.");
-        }
+    // ==========================================
+    // 1. STATS FETCHING (With Timeout & Fallback)
+    // ==========================================
+    async function updateLiveStats() {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 12000); // 12s timeout for Render cold starts
+
+        const res = await fetch(`${API_URL}/api/stats`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error('Network response was not ok');
+        
+        const data = await res.json();
+
+        // Update UI
+        document.getElementById('stat-online').textContent = data.onlineVisitors || 0;
+        document.getElementById('stat-parties').textContent = data.activeParties || 0;
+        document.getElementById('stat-visitors').textContent = data.totalVisitors || 0;
+
+      } catch (error) {
+        console.warn('Stats fetch failed:', error.message);
+        // Ipakita ang 0 imbes na "—" kung nag-timeout o nag-error
+        document.getElementById('stat-online').textContent = '0';
+        document.getElementById('stat-parties').textContent = '0';
+        document.getElementById('stat-visitors').textContent = '0';
       }
-    });
-
-    window.addEventListener('appinstalled', () => {
-      installBtn.style.display = 'none';
-    });
-    // --- END PWA INSTALL LOGIC ---
-
-    function guestLink() {
-      if (!currentSession) return '';
-      return window.location.origin + '/remote?party=' + encodeURIComponent(currentSession.partyCode);
     }
 
-    async function loadStats() {
-      try {
-        const r = await fetch(API + '/api/stats', { signal: AbortSignal.timeout(8000) });
-        if (!r.ok) return;
-        const data = await r.json();
-        const online = data.onlineVisitors ?? data.onlineNow ?? 0;
-        document.getElementById('statOnline').textContent   = online;
-        document.getElementById('statParties').textContent  = data.activeParties ?? 0;
-        document.getElementById('statVisitors').textContent = data.totalVisitors ?? data.uniqueVisitors ?? 0;
-        document.getElementById('chipOnline').classList.toggle('highlight', online > 0);
-      } catch (e) {}
-    }
+    // Patakbuhin agad
+    updateLiveStats();
+    // I-refresh every 15 seconds
+    setInterval(updateLiveStats, 15000);
 
-    async function createSession() {
+    // ==========================================
+    // 2. START KARAOKE LOGIC
+    // ==========================================
+    async function startKaraoke() {
       const btn = document.getElementById('startBtn');
+      const originalText = btn.innerHTML;
+      
+      btn.innerHTML = '⏳ Creating Party...';
       btn.disabled = true;
-      btn.textContent = '⏳ Creating...';
+
       try {
-        const res = await fetch(API + '/api/session/create', { method: 'POST' });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.error || ('HTTP ' + res.status));
-        }
-        currentSession = await res.json();
-        localStorage.setItem('videoke:lastSession', JSON.stringify(currentSession));
-        document.getElementById('displayPartyCode').textContent = currentSession.partyCode;
-        document.getElementById('displayAdminPw').textContent = currentSession.adminPassword;
-        document.getElementById('resultCard').classList.add('show');
-        btn.textContent = '✓ Session Active';
+        const res = await fetch(`${API_URL}/api/session/create`, { method: 'POST' });
+        if (!res.ok) throw new Error('Failed to create session');
+        
+        const data = await res.json();
+        
+        // I-save ang host code para magamit sa openHostScreen()
+        currentHostCode = data.hostCode;
+        
+        // I-update ang modal contents
+        document.getElementById('disp-party-code').textContent = data.partyCode;
+        document.getElementById('disp-admin-pw').textContent = data.adminPassword;
+        
+        // Ipakita ang modal
+        document.getElementById('sessionModal').classList.add('active');
+
+      } catch (error) {
+        alert('❌ Failed to create party. Please check your internet connection or try again.');
+      } finally {
+        btn.innerHTML = originalText;
         btn.disabled = false;
-        btn.onclick = openHostScreen;
-        document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        loadStats();
-      } catch (e) {
-        alert('❌ ' + e.message);
-        btn.disabled = false;
-        btn.textContent = '🎉 Start New Karaoke';
       }
     }
 
     function openHostScreen() {
-      if (!currentSession?.hostCode) return;
-      window.location.href = '/host?session=' + encodeURIComponent(currentSession.hostCode);
-    }
-
-    function copyToClipboard(text) {
-      if (!text) return;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(() => alert('✓ Copied to clipboard!'));
-      } else {
-        prompt('Copy this:', text);
+      if (currentHostCode) {
+        window.location.href = `/host?session=${currentHostCode}`;
       }
     }
 
+    // ==========================================
+    // 3. JOIN PARTY LOGIC
+    // ==========================================
     function openJoinModal() {
-      document.getElementById('joinModal').classList.add('show');
-      setTimeout(() => document.getElementById('joinCodeInput').focus(), 100);
+      document.getElementById('joinModal').classList.add('active');
+      document.getElementById('partyCodeInput').value = '';
+      document.getElementById('joinError').style.display = 'none';
+      setTimeout(() => document.getElementById('partyCodeInput').focus(), 100);
     }
-    function closeJoinModal() { document.getElementById('joinModal').classList.remove('show'); }
-    function submitJoinCode() {
-      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      if (code.length !== 6) return alert('Party code must be 6 characters.');
-      window.location.href = '/remote?party=' + encodeURIComponent(code);
-    }
-    document.getElementById('joinCodeInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') submitJoinCode();
-    });
-    document.getElementById('joinCodeInput').addEventListener('input', (e) => {
-      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    });
 
-    (async () => {
+    function closeJoinModal() {
+      document.getElementById('joinModal').classList.remove('active');
+    }
+
+    async function submitJoin() {
+      const code = document.getElementById('partyCodeInput').value.trim().toUpperCase();
+      if (code.length !== 6) {
+        showJoinError();
+        return;
+      }
+
+      const btn = document.querySelector('#joinModal .btn-join');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '⏳ Checking...';
+      btn.disabled = true;
+
       try {
-        const saved = JSON.parse(localStorage.getItem('videoke:lastSession') || 'null');
-        if (!saved) return;
-        const res = await fetch(API + '/api/host/verify?host=' + encodeURIComponent(saved.hostCode));
+        const res = await fetch(`${API_URL}/api/verify-party?code=${code}`);
         const data = await res.json();
+
         if (data.valid) {
-          currentSession = saved;
-          document.getElementById('displayPartyCode').textContent = saved.partyCode;
-          document.getElementById('displayAdminPw').textContent = saved.adminPassword || '(password unavailable — check host screen)';
-          document.getElementById('resultCard').classList.add('show');
-          const btn = document.getElementById('startBtn');
-          btn.textContent = '✓ Session Active';
-          btn.disabled = false;
-          btn.onclick = openHostScreen;
+          window.location.href = `/remote?party=${code}`;
         } else {
-          localStorage.removeItem('videoke:lastSession');
+          showJoinError();
         }
-      } catch {}
-    })();
+      } catch (error) {
+        showJoinError();
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
 
-    loadStats();
-    setInterval(loadStats, 15000);
+    function showJoinError() {
+      const err = document.getElementById('joinError');
+      err.style.display = 'block';
+      setTimeout(() => { err.style.display = 'none'; }, 3000);
+    }
 
-    document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+    // ==========================================
+    // 4. PWA INSTALL LOGIC
+    // ==========================================
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      // Pigilan ang default mini-infobar
+      e.preventDefault();
+      // I-save ang event para magamit sa button
+      deferredPrompt = e;
+      // Ipakita ang Install button
+      installBtn.style.display = 'flex';
+    });
+
+    async function installPWA() {
+      if (!deferredPrompt) return;
+      // Ipakita ang install prompt
+      deferredPrompt.prompt();
+      // Hintayin ang sagot ng user
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.style.display = 'none';
+      }
+      deferredPrompt = null;
+    }
+
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    // Isara ang modal kapag pinindot ang labas
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay && overlay.id === 'joinModal') closeJoinModal();
+      });
+    });
+
+    // Pindutin ang Enter sa input
+    document.getElementById('partyCodeInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') submitJoin();
+    });
   </script>
 </body>
 </html>
