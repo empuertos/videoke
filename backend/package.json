@@ -1,6 +1,6 @@
 {
   "name": "videoke-backend",
-  "version": "4.0.0",
+  "version": "3.8.0",
   "private": true,
   "type": "module",
   "main": "server.js",
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "socket.io": "^4.8.1"
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
   }
 }
