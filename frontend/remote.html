@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0512">
   <title>VIDEoke YT — Remote</title>
-  <script src="/config.js"></script>
+  <script src="/config.js?v=3"></script>
   <style>
     :root { --gold:#ffd700; --red:#ff2e55; --green:#4ade80; --bg:#0a0512; --card:#16101f; --card2:#1e1630; --dim:#8888a0; --border:rgba(255,255,255,0.08); }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
     body { background:var(--bg); color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; min-height:100vh; padding-bottom:100px; line-height:1.6; }
-    
+
     /* HEADER */
     .header { position:sticky; top:0; z-index:100; padding:14px 18px; padding-top:max(14px,env(safe-area-inset-top)); background:rgba(10,5,18,0.94); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
     .logo { font-size:22px; font-weight:900; background:linear-gradient(135deg,var(--gold),var(--red)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
@@ -21,15 +21,18 @@
     @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
     .party-code { background:var(--card); border:1px solid var(--gold); color:var(--gold); padding:6px 12px; border-radius:8px; font-size:14px; font-weight:800; font-family:ui-monospace,monospace; display:flex; align-items:center; gap:6px; cursor:pointer; }
     .help-btn { background:var(--gold); color:#000; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; text-decoration:none; }
-    
+
     .container { max-width:600px; margin:0 auto; padding:20px 16px; }
-    
+    .tab-content { display:none; animation:fadeIn 0.3s; }
+    .tab-content.active { display:block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+
     /* NAME INPUT */
     .name-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:16px; }
     .name-label { font-size:12px; font-weight:700; color:var(--gold); margin-bottom:6px; display:block; }
     .name-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:15px; outline:none; }
     .name-input:focus { border-color:var(--gold); }
-    
+
     /* SEARCH/PASTE */
     .input-group { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
     .btn-row { display:flex; gap:10px; margin-bottom:12px; }
@@ -41,25 +44,24 @@
     .mic-btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:34px; height:34px; background:var(--card2); border:none; border-radius:50%; color:var(--gold); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
     .primary-btn { width:100%; background:linear-gradient(135deg,var(--green),#22c55e); border:none; border-radius:8px; color:#fff; padding:12px; font-size:15px; font-weight:700; cursor:pointer; margin-top:10px; }
     .primary-btn:hover { opacity:0.9; }
-    
-    /* POPULAR SONGS */
+
+    /* POPULAR SONGS & SEARCH RESULTS */
     .popular-section { margin-bottom:24px; }
     .section-title { font-size:12px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
     .popular-list { display:flex; flex-direction:column; gap:8px; }
     .popular-item { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:all 0.15s; }
     .popular-item:hover, .popular-item:active { border-color:var(--gold); background:rgba(255,215,0,0.05); }
-    .popular-info { flex:1; }
-    .popular-name { font-size:14px; font-weight:700; color:#fff; margin-bottom:2px; }
-    .popular-artist { font-size:11px; color:var(--dim); }
-    .popular-add { background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:12px; font-weight:800; cursor:pointer; margin-left:10px; }
-    
+    .popular-info { flex:1; overflow:hidden; }
+    .popular-name { font-size:14px; font-weight:700; color:#fff; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .popular-artist { font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .popular-add { background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:12px; font-weight:800; cursor:pointer; margin-left:10px; flex-shrink:0; }
+
     /* NOW SINGING */
     .now-singing { background:linear-gradient(135deg,rgba(255,46,85,0.1),rgba(255,215,0,0.05)); border:1px solid rgba(255,215,0,0.25); border-radius:12px; padding:16px; margin-bottom:20px; }
     .now-label { font-size:11px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
     .now-empty { color:var(--dim); font-style:italic; }
-    
+
     /* QUEUE */
-    .queue-section { margin-bottom:24px; }
     .queue-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
     .queue-title { font-size:13px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; }
     .queue-count { background:var(--red); color:#fff; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; }
@@ -68,43 +70,46 @@
     .queue-pos { background:var(--gold); color:#000; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; flex-shrink:0; }
     .queue-info { flex:1; min-width:0; }
     .queue-singer { font-size:13px; font-weight:700; color:#fff; }
-    .queue-song { font-size:12px; color:var(--dim); }
+    .queue-song { font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .queue-empty { text-align:center; padding:30px; color:var(--dim); font-size:13px; }
     
+    /* ADMIN QUEUE CONTROLS */
+    .q-action { background:none; border:none; font-size:16px; cursor:pointer; color:#fff; opacity:0.6; padding:4px; }
+    .q-action:hover { opacity:1; color:var(--gold); }
+
     /* CONTROLS */
     .controls-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px; }
     .control-btn { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 8px; color:#666; font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; opacity:0.5; pointer-events:none; }
     .control-btn.unlocked { color:#fff; border-color:var(--gold); opacity:1; pointer-events:auto; cursor:pointer; }
     .control-btn span:first-child { font-size:20px; }
-    
+
     /* BOTTOM NAV */
     .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; padding:8px 0; padding-bottom:max(8px,env(safe-area-inset-bottom)); z-index:90; }
-    .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--dim); font-size:10px; font-weight:700; cursor:pointer; }
-    .nav-item.active { color:var(--gold); }
+    .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--dim); font-size:10px; font-weight:700; cursor:pointer; transition:0.2s; }
+    .nav-item.active { color:var(--gold); transform:translateY(-2px); }
     .nav-icon { font-size:20px; }
-    
+
     /* ADMIN PANEL */
-    .admin-panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; display:none; }
-    .admin-panel.show { display:block; }
+    .admin-panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; }
     .admin-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:10px; outline:none; }
     .admin-input:focus { border-color:var(--gold); }
-    .admin-btn { background:var(--gold); color:#000; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; }
-    
+    .admin-btn { background:var(--gold); color:#000; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; width:100%; }
+
     /* TOAST & MODAL */
-    .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:rgba(0,0,0,0.9); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; z-index:200; opacity:0; transition:all 0.3s; max-width:90%; text-align:center; }
+    .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:rgba(0,0,0,0.9); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; z-index:200; opacity:0; transition:all 0.3s; max-width:90%; text-align:center; pointer-events:none; }
     .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
-    
-    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:300; padding:20px; }
+
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:300; padding:20px; backdrop-filter:blur(4px); }
     .modal-overlay.hidden { display:none; }
-    .modal-content { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; max-width:360px; width:100%; }
-    .modal-title { font-size:16px; font-weight:800; color:var(--gold); margin-bottom:12px; text-align:center; }
+    .modal-content { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; max-width:360px; width:100%; text-align:center; }
+    .modal-title { font-size:16px; font-weight:800; color:var(--gold); margin-bottom:12px; }
     .modal-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:12px; border-radius:8px; font-size:16px; text-align:center; letter-spacing:4px; font-weight:700; margin-bottom:16px; outline:none; text-transform:uppercase; }
     .modal-input:focus { border-color:var(--gold); }
     .modal-buttons { display:flex; gap:10px; }
     .modal-btn { flex:1; padding:10px; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; border:none; }
     .modal-btn.cancel { background:var(--card2); color:#ccc; border:1px solid var(--border); }
     .modal-btn.confirm { background:var(--gold); color:#000; }
-    
+
     .change-party-btn { display:block; width:100%; background:transparent; border:1px solid var(--red); color:var(--red); border-radius:8px; padding:10px; font-size:13px; font-weight:700; cursor:pointer; text-align:center; margin-top:16px; }
     .hidden { display:none !important; }
   </style>
@@ -112,115 +117,129 @@
 <body>
   <!-- HEADER -->
   <div class="header">
-    <span class="logo">🎤 VIDEoke YT</span>
+    <span class="logo">🎤 VIDEoke</span>
     <div class="conn-status">
       <span class="conn-dot connecting" id="connDot"></span>
-      <span id="connText">Not Connected</span>
+      <span id="connText" style="display:none;">Not Connected</span>
     </div>
     <div class="party-code" id="partyCodeDisplay" title="Tap to change party" onclick="changePartyCode()">
       <span>✏️</span> <span id="partyCodeText">------</span>
     </div>
-    <a href="/faq" target="_blank" class="help-btn">❓ Help</a>
+    <a href="/faq" target="_blank" class="help-btn">❓</a>
   </div>
 
   <div class="container">
-    <!-- SINGER NAME -->
-    <div class="name-section">
-      <label class="name-label">🎤 Your Name (Singer)</label>
-      <input type="text" class="name-input" id="singerName" placeholder="Type your name here..." maxlength="30">
-    </div>
-
-    <!-- SEARCH / PASTE -->
-    <div class="input-group">
-      <div class="btn-row">
-        <button class="btn-tab active" id="tabSearch" onclick="switchTab('search')">🔍 Search Song</button>
-        <button class="btn-tab" id="tabPaste" onclick="switchTab('paste')">🔗 Paste Link</button>
+    
+    <!-- TAB 1: RESERVE -->
+    <div id="tab-reserve" class="tab-content active">
+      <!-- SINGER NAME -->
+      <div class="name-section">
+        <label class="name-label">🎤 Your Name (Singer)</label>
+        <input type="text" class="name-input" id="singerName" placeholder="Type your name here..." maxlength="30">
       </div>
-      
-      <div id="searchPane">
-        <div class="input-wrap">
-          <input type="text" class="text-input" id="searchInput" placeholder="Search a song name...">
+
+      <!-- SEARCH / PASTE -->
+      <div class="input-group">
+        <div class="btn-row">
+          <button class="btn-tab active" id="tabSearchBtn" onclick="switchInputTab('search')">🔍 Search Song</button>
+          <button class="btn-tab" id="tabPasteBtn" onclick="switchInputTab('paste')">🔗 Paste Link</button>
         </div>
-        <button class="primary-btn" onclick="doSearch()">🔍 Search</button>
+
+        <div id="searchPane">
+          <div class="input-wrap">
+            <input type="text" class="text-input" id="searchInput" placeholder="Search a song name..." onkeypress="if(event.key==='Enter') doSearch()">
+            <button class="mic-btn" onclick="startVoiceSearch()">🎙️</button>
+          </div>
+          <button class="primary-btn" onclick="doSearch()">🔍 Search</button>
+        </div>
+
+        <div id="pastePane" class="hidden">
+          <input type="text" class="text-input" id="linkInput" placeholder="Paste YouTube link here...">
+          <button class="primary-btn" onclick="reserveLink()">➕ Reserve Song</button>
+        </div>
       </div>
-      
-      <div id="pastePane" class="hidden">
-        <input type="text" class="text-input" id="linkInput" placeholder="Paste YouTube link here...">
-        <button class="primary-btn" onclick="reserveLink()">➕ Reserve Song</button>
+
+      <!-- SEARCH RESULTS / POPULAR -->
+      <div class="popular-section">
+        <div class="section-title" id="resultTitle">🔥 POPULAR KARAOKE — TAP TO RESERVE</div>
+        <div class="popular-list" id="popularList">
+          <!-- Loaded via JS -->
+        </div>
       </div>
     </div>
 
-    <!-- 🎤 POPULAR SONGS — ALWAYS VISIBLE -->
-    <div class="popular-section">
-      <div class="section-title">🔥 POPULAR KARAOKE — TAP TO RESERVE</div>
-      <div class="popular-list" id="popularList"></div>
-    </div>
+    <!-- TAB 2: QUEUE -->
+    <div id="tab-queue" class="tab-content">
+      <div class="now-singing">
+        <div class="now-label">🎤 NOW SINGING</div>
+        <div id="nowSinger" class="now-empty">Nothing playing</div>
+      </div>
 
-    <!-- NOW SINGING -->
-    <div class="now-singing">
-      <div class="now-label">🎤 NOW SINGING</div>
-      <div id="nowSinger" class="now-empty">Nothing playing</div>
-    </div>
-
-    <!-- QUEUE -->
-    <div class="queue-section">
       <div class="queue-header">
-        <span class="queue-title">📋 QUEUE</span>
+        <span class="queue-title">📋 UP NEXT</span>
         <span class="queue-count" id="queueCount">0</span>
       </div>
+      
+      <!-- CONTROLS -->
+      <div class="controls-grid" id="controlsGrid">
+        <button class="control-btn" id="btnPause" onclick="sendControl('pause')"><span>⏸️</span><span>PAUSE</span></button>
+        <button class="control-btn" id="btnResume" onclick="sendControl('resume')"><span>▶️</span><span>RESUME</span></button>
+        <button class="control-btn" id="btnSkip" onclick="sendControl('skip')"><span>⏭️</span><span>SKIP</span></button>
+        <button class="control-btn" id="btnStop" onclick="sendControl('stop')"><span>⏹️</span><span>STOP</span></button>
+      </div>
+
       <div class="queue-list" id="queueList">
         <div class="queue-empty">No songs reserved yet</div>
       </div>
     </div>
 
-    <!-- CONTROLS -->
-    <div class="controls-grid" id="controlsGrid">
-      <button class="control-btn" id="btnPause" onclick="sendControl('pause')">
-        <span>⏸️</span><span>PAUSE</span>
-      </button>
-      <button class="control-btn" id="btnResume" onclick="sendControl('play')">
-        <span>▶️</span><span>RESUME</span>
-      </button>
-      <button class="control-btn" id="btnSkip" onclick="sendControl('skip')">
-        <span>⏭️</span><span>SKIP</span>
-      </button>
-      <button class="control-btn" id="btnStop" onclick="sendControl('stop')">
-        <span>⏹️</span><span>STOP</span>
-      </button>
+    <!-- TAB 3: FAVS -->
+    <div id="tab-favs" class="tab-content">
+      <div class="section-title">⭐ YOUR FAVORITES</div>
+      <div class="popular-list" id="favsList">
+        <div class="queue-empty">No favorites yet</div>
+      </div>
     </div>
 
-    <!-- ADMIN PANEL -->
-    <div class="admin-panel" id="adminPanel">
-      <div class="section-title">⚙️ ADMIN CONTROLS</div>
-      <input type="password" class="admin-input" id="adminPassword" placeholder="Enter Admin Password">
-      <button class="admin-btn" onclick="loginAdmin()">🔓 Unlock Controls</button>
+    <!-- TAB 4: HISTORY -->
+    <div id="tab-history" class="tab-content">
+      <div class="section-title">📜 RECENTLY PLAYED</div>
+      <div class="queue-list" id="historyList">
+        <div class="queue-empty">No history yet</div>
+      </div>
     </div>
 
-    <!-- CHANGE PARTY -->
-    <button class="change-party-btn" onclick="changePartyCode()">🚪 Change Party Code</button>
+    <!-- TAB 5: ADMIN -->
+    <div id="tab-admin" class="tab-content">
+      <div class="admin-panel">
+        <div class="section-title">⚙️ ADMIN UNLOCK</div>
+        <p style="font-size:12px; color:var(--dim); margin-bottom:12px;">Enter the 8-character Admin Password to unlock controls and manage the queue.</p>
+        <input type="password" class="admin-input" id="adminPassword" placeholder="Admin Password">
+        <button class="admin-btn" onclick="loginAdmin()">🔓 Unlock Controls</button>
+      </div>
+      
+      <button class="change-party-btn" onclick="changePartyCode()">🚪 Change Party Code</button>
+      <a href="/faq" class="change-party-btn" style="border-color:var(--dim); color:var(--dim); text-decoration:none; display:block;">❓ Open FAQ / Help</a>
+    </div>
+
   </div>
 
   <!-- BOTTOM NAV -->
   <div class="bottom-nav">
-    <div class="nav-item active" onclick="switchNav('search')">
-      <span class="nav-icon">🎤</span>
-      <span>Reserve</span>
+    <div class="nav-item active" id="nav-reserve" onclick="switchNav('reserve')">
+      <span class="nav-icon">🎤</span><span>Reserve</span>
     </div>
-    <div class="nav-item" onclick="switchNav('queue')">
-      <span class="nav-icon">📋</span>
-      <span>Queue</span>
+    <div class="nav-item" id="nav-queue" onclick="switchNav('queue')">
+      <span class="nav-icon">📋</span><span>Queue</span>
     </div>
-    <div class="nav-item" onclick="switchNav('favs')">
-      <span class="nav-icon">⭐</span>
-      <span>Favs</span>
+    <div class="nav-item" id="nav-favs" onclick="switchNav('favs')">
+      <span class="nav-icon">⭐</span><span>Favs</span>
     </div>
-    <div class="nav-item" onclick="switchNav('history')">
-      <span class="nav-icon">📜</span>
-      <span>History</span>
+    <div class="nav-item" id="nav-history" onclick="switchNav('history')">
+      <span class="nav-icon">📜</span><span>History</span>
     </div>
-    <div class="nav-item" onclick="switchNav('admin')">
-      <span class="nav-icon">⚙️</span>
-      <span>Admin</span>
+    <div class="nav-item" id="nav-admin" onclick="switchNav('admin')">
+      <span class="nav-icon">⚙️</span><span>Admin</span>
     </div>
   </div>
 
@@ -230,13 +249,394 @@
   <!-- PARTY CODE MODAL -->
   <div class="modal-overlay hidden" id="partyModal">
     <div class="modal-content">
-      <div class="modal-title">🎤 Enter Party Code</div>
+      <div class="modal-title">🚪 Enter Party Code</div>
       <input type="text" class="modal-input" id="partyInput" placeholder="XXXXXX" maxlength="6" autocomplete="off">
       <div class="modal-buttons">
-        <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn cancel" onclick="closeModal('partyModal')">Cancel</button>
         <button class="modal-btn confirm" onclick="submitPartyCode()">Join Party</button>
       </div>
     </div>
   </div>
 
-  <script src="https://
+  <!-- DUET MODAL -->
+  <div class="modal-overlay hidden" id="duetModal">
+    <div class="modal-content">
+      <div class="modal-title">👥 Duet Detected!</div>
+      <p style="font-size:13px; color:var(--dim); margin-bottom:20px;">Which part are you singing?</p>
+      <div class="modal-buttons" style="flex-direction:column;">
+        <button class="modal-btn confirm" style="background:#3b82f6; margin-bottom:10px;" onclick="confirmDuet('boy')">👦 Boy Part</button>
+        <button class="modal-btn confirm" style="background:#ec4899; margin-bottom:10px;" onclick="confirmDuet('girl')">👧 Girl Part</button>
+        <button class="modal-btn cancel" onclick="closeModal('duetModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    // --- CONFIGURATION ---
+    const BACKEND_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'https://videoke.onrender.com';
+    const socket = io(BACKEND_URL);
+    
+    // --- STATE ---
+    let partyCode = new URLSearchParams(window.location.search).get('party');
+    let singerName = localStorage.getItem('videoke:singerName') || '';
+    let adminToken = localStorage.getItem('videoke:adminToken') || null;
+    let currentPartyState = { queue: [], nowPlaying: null, history: [] };
+    let pendingSongForDuet = null;
+    let searchTimeout = null;
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+      // Set Singer Name
+      const nameInput = document.getElementById('singerName');
+      if (singerName) nameInput.value = singerName;
+      
+      nameInput.addEventListener('input', (e) => {
+        singerName = e.target.value.trim();
+        localStorage.setItem('videoke:singerName', singerName);
+      });
+
+      // Set Party Code
+      if (partyCode) {
+        document.getElementById('partyCodeText').textContent = partyCode;
+        socket.emit('registerGuest', { partyCode });
+      } else {
+        changePartyCode();
+      }
+
+      // Check Admin Token
+      if (adminToken) checkAdminToken();
+
+      // Load Popular Songs
+      loadRecommendations();
+      
+      // Load Favs & History
+      loadFavorites();
+    });
+
+    // --- SOCKET EVENTS ---
+    socket.on('connect', () => {
+      document.getElementById('connDot').className = 'conn-dot';
+      document.getElementById('connText').textContent = 'Connected';
+      if (partyCode) socket.emit('registerGuest', { partyCode });
+    });
+
+    socket.on('disconnect', () => {
+      document.getElementById('connDot').className = 'conn-dot offline';
+      document.getElementById('connText').textContent = 'Offline';
+    });
+
+    socket.on('state', (state) => {
+      currentPartyState = state;
+      updateNowPlaying(state.nowPlaying);
+      updateQueue(state.queue);
+      updateHistory(state.history);
+    });
+
+    socket.on('guestRejected', () => {
+      showToast('❌ Party not found or has ended.');
+      setTimeout(() => changePartyCode(), 1500);
+    });
+
+    socket.on('partyChanged', ({ active }) => {
+      if (!active) {
+        showToast('🎉 The party has ended.');
+        setTimeout(() => window.location.href = '/', 2000);
+      }
+    });
+
+    // --- UI NAVIGATION ---
+    function switchNav(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      
+      document.getElementById('tab-' + tabId).classList.add('active');
+      document.getElementById('nav-' + tabId).classList.add('active');
+    }
+
+    function switchInputTab(tab) {
+      document.getElementById('tabSearchBtn').classList.toggle('active', tab === 'search');
+      document.getElementById('tabPasteBtn').classList.toggle('active', tab === 'paste');
+      document.getElementById('searchPane').classList.toggle('hidden', tab !== 'search');
+      document.getElementById('pastePane').classList.toggle('hidden', tab !== 'paste');
+    }
+
+    // --- SEARCH & RESERVE ---
+    async function loadRecommendations() {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/recommend`);
+        const data = await res.json();
+        renderSongList(data.results, 'popularList');
+      } catch (e) {
+        document.getElementById('popularList').innerHTML = '<div class="queue-empty">Failed to load recommendations.</div>';
+      }
+    }
+
+    async function doSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return;
+      
+      const list = document.getElementById('popularList');
+      list.innerHTML = '<div class="queue-empty">⏳ Searching YouTube...</div>';
+      
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/search?q=${encodeURIComponent(q)}&filter=karaoke`);
+        const data = await res.json();
+        
+        if (data.results.length === 0) {
+          list.innerHTML = '<div class="queue-empty">No karaoke results found. Try a different song.</div>';
+        } else {
+          renderSongList(data.results, 'popularList');
+        }
+      } catch (e) {
+        list.innerHTML = '<div class="queue-empty">Search failed. Check connection.</div>';
+      }
+    }
+
+    function renderSongList(songs, containerId) {
+      const container = document.getElementById(containerId);
+      if (!songs || songs.length === 0) {
+        container.innerHTML = '<div class="queue-empty">No songs found.</div>';
+        return;
+      }
+
+      container.innerHTML = songs.map(song => `
+        <div class="popular-item">
+          <div class="popular-info">
+            <div class="popular-name">${esc(song.title)}</div>
+            <div class="popular-artist">${esc(song.author)}</div>
+          </div>
+          <button class="popular-add" onclick="initiateReserve('${song.videoId}', '${esc(song.title).replace(/'/g, "\\'")}')">➕ Add</button>
+        </div>
+      `).join('');
+    }
+
+    // DUET DETECTION LOGIC
+    function initiateReserve(videoId, title) {
+      const isDuet = /duet|boy.*girl|girl.*boy|male.*female|female.*male/i.test(title);
+      
+      if (isDuet) {
+        pendingSongForDuet = { videoId, title };
+        document.getElementById('duetModal').classList.remove('hidden');
+      } else {
+        reserveSong(videoId, title);
+      }
+    }
+
+    function confirmDuet(part) {
+      if (pendingSongForDuet) {
+        reserveSong(pendingSongForDuet.videoId, pendingSongForDuet.title, part);
+        pendingSongForDuet = null;
+      }
+      closeModal('duetModal');
+    }
+
+    function reserveSong(videoId, title, duetPart = null) {
+      if (!partyCode) return showToast('❌ Join a party first!');
+      
+      const name = singerName || `Guest ${Math.floor(Math.random()*900)+100}`;
+      const finalSinger = duetPart ? `${name} (${duetPart === 'boy' ? '👦 Boy' : '👧 Girl'})` : name;
+
+      socket.emit('addSong', { videoId, title, singer: finalSinger, duetPart });
+      showToast('🎤 Song added to queue!');
+      switchNav('queue');
+    }
+
+    function reserveLink() {
+      const link = document.getElementById('linkInput').value.trim();
+      if (!link) return;
+      
+      // Basic ID extraction (handles youtu.be, watch?v=, etc)
+      const match = link.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/watch\?v=)([A-Za-z0-9_-]{11})/);
+      if (!match) return showToast('❌ Invalid YouTube link');
+      
+      const videoId = match[1];
+      initiateReserve(videoId, 'YouTube Video');
+      document.getElementById('linkInput').value = '';
+    }
+
+    // --- QUEUE & NOW PLAYING ---
+    function updateNowPlaying(song) {
+      const el = document.getElementById('nowSinger');
+      if (song) {
+        el.innerHTML = `<strong>${esc(song.singer)}</strong><br><span style="font-size:12px; color:#ccc;">${esc(song.title)}</span>`;
+        el.classList.remove('now-empty');
+      } else {
+        el.textContent = 'Nothing playing';
+        el.classList.add('now-empty');
+      }
+    }
+
+    function updateQueue(queue) {
+      document.getElementById('queueCount').textContent = queue.length;
+      const list = document.getElementById('queueList');
+      
+      if (queue.length === 0) {
+        list.innerHTML = '<div class="queue-empty">No songs reserved yet.</div>';
+        return;
+      }
+
+      list.innerHTML = queue.map((q, i) => `
+        <div class="queue-item">
+          <div class="queue-pos">${i + 1}</div>
+          <div class="queue-info">
+            <div class="queue-singer">${esc(q.singer)}</div>
+            <div class="queue-song">${esc(q.title)}</div>
+          </div>
+          ${adminToken ? `
+            <div style="display:flex; gap:4px;">
+              <button class="q-action" onclick="adminMove(${q.id}, 'up')">⬆️</button>
+              <button class="q-action" onclick="adminMove(${q.id}, 'down')">⬇️</button>
+              <button class="q-action" style="color:var(--red)" onclick="adminRemove(${q.id})">✕</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function updateHistory(history) {
+      const list = document.getElementById('historyList');
+      if (!history || history.length === 0) {
+        list.innerHTML = '<div class="queue-empty">No history yet.</div>';
+        return;
+      }
+      list.innerHTML = history.map(h => `
+        <div class="queue-item" style="opacity:0.7;">
+          <div class="queue-pos" style="background:#666;">✓</div>
+          <div class="queue-info">
+            <div class="queue-singer">${esc(h.singer)}</div>
+            <div class="queue-song">${esc(h.title)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- ADMIN LOGIC ---
+    async function loginAdmin() {
+      const pw = document.getElementById('adminPassword').value.trim();
+      if (!pw) return;
+      
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/admin/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ partyCode, password: pw })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+          adminToken = data.token;
+          localStorage.setItem('videoke:adminToken', adminToken);
+          unlockControls();
+          showToast('✅ Controls Unlocked!');
+          document.getElementById('adminPassword').value = '';
+          switchNav('queue');
+        } else {
+          showToast('❌ Wrong password.');
+        }
+      } catch (e) {
+        showToast('❌ Failed to connect.');
+      }
+    }
+
+    function checkAdminToken() {
+      if (!adminToken) return;
+      fetch(`${BACKEND_URL}/api/admin/ping`, {
+        method: 'POST',
+        headers: { 'X-Admin-Token': adminToken }
+      }).then(res => {
+        if (res.ok) unlockControls();
+        else {
+          localStorage.removeItem('videoke:adminToken');
+          adminToken = null;
+        }
+      }).catch(()=>{});
+    }
+
+    function unlockControls() {
+      document.querySelectorAll('.control-btn').forEach(btn => btn.classList.add('unlocked'));
+      // Refresh queue to show admin buttons
+      updateQueue(currentPartyState.queue);
+    }
+
+    function sendControl(action) {
+      if (!adminToken) return;
+      socket.emit(action, { adminToken });
+      showToast(`⚡ Command sent: ${action.toUpperCase()}`);
+    }
+
+    function adminMove(songId, direction) {
+      if (!adminToken) return;
+      socket.emit('moveSong', { songId, direction, adminToken });
+    }
+
+    function adminRemove(songId) {
+      if (!adminToken) return;
+      socket.emit('removeSong', { songId, adminToken });
+    }
+
+    // --- FAVORITES ---
+    async function loadFavorites() {
+      if (!partyCode) return;
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/favorites?party=${partyCode}`);
+        const data = await res.json();
+        renderSongList(data.favorites, 'favsList');
+      } catch(e){}
+    }
+
+    // --- VOICE SEARCH ---
+    function startVoiceSearch() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return showToast('❌ Voice search not supported.');
+      
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.start();
+      
+      const micBtn = document.querySelector('.mic-btn');
+      micBtn.style.color = 'var(--red)';
+      
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        document.getElementById('searchInput').value = text;
+        doSearch();
+        micBtn.style.color = 'var(--gold)';
+      };
+      
+      recognition.onerror = () => {
+        micBtn.style.color = 'var(--gold)';
+        showToast('❌ Voice search failed.');
+      };
+    }
+
+    // --- PARTY CODE CHANGER ---
+    function changePartyCode() {
+      document.getElementById('partyModal').classList.remove('hidden');
+      document.getElementById('partyInput').value = partyCode || '';
+    }
+
+    function submitPartyCode() {
+      const code = document.getElementById('partyInput').value.trim().toUpperCase();
+      if (code.length !== 6) return showToast('❌ Code must be 6 characters.');
+      
+      window.location.href = `/remote?party=${code}`;
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // --- UTILS ---
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+</html>
