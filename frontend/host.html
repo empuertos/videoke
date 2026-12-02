@@ -1,317 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0512">
+  <title>VIDEoke — Host Display</title>
+  <style>
+    :root { --gold:#ffd700; --red:#ff2e55; --bg:#0a0512; --card:#16101f; --dim:#8888a0; --green:#4ade80; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { height:100%; }
+    body { background:var(--bg); color:#fff; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; height:100vh; height:100dvh; height:-webkit-fill-available; width:100vw; }
+    
+    #playerWrap { position:fixed; inset:0; background:#000; overflow:hidden; transition: all 0.3s ease; z-index: 10; }
+    #player { position:absolute; inset:0; display: none; }
+    #player iframe { position:absolute; top:-15%; left:-15%; width:130%; height:130%; display:block; border:0; pointer-events:none; }
+    #playerBlocker { position:absolute; inset:0; z-index:10; background:transparent; }
+    
+    #tapToPlayBtn {
+      display: none; position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); z-index: 2000;
+      background: linear-gradient(135deg, #ff2e55, #ff0044); color: #fff; border: 2px solid #fff; padding: 12px 24px;
+      border-radius: 30px; font-size: 16px; font-weight: 800; box-shadow: 0 10px 30px rgba(255,46,85,0.6); cursor: pointer;
+      animation: pulseBtn 1.5s infinite;
+    }
+    @keyframes pulseBtn { 0%,100%{transform:translateX(-50%) scale(1);} 50%{transform:translateX(-50%) scale(1.05);} }
+
+    #playerWrap.minimized { inset: auto; bottom: 20px; right: 20px; width: 320px; height: 180px; border-radius: 12px; border: 2px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 9000; cursor: pointer; background: #000; }
+    #playerWrap.minimized #topBar, #playerWrap.minimized #miniQr, #playerWrap.minimized #connStatus, #playerWrap.minimized #ttsBtn, #playerWrap.minimized #fsBtn, #playerWrap.minimized #minBtn, #playerWrap.minimized #tapToPlayBtn { display: none !important; }
+    #restoreOverlay { display: none; position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; text-align: center; opacity: 0; transition: opacity 0.2s; flex-direction: column; gap: 6px; }
+    #playerWrap.minimized #restoreOverlay { display: flex; }
+    #playerWrap.minimized #restoreOverlay:hover { opacity: 1; }
+    #focusTrap { position:absolute; inset:0; z-index:1; outline:none; pointer-events:none; }
+    
+    #idleScreen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:100; text-align:center; padding:40px 20px; overflow-y:auto; background: radial-gradient(ellipse at center, #1a0033 0%, #0a0512 100%); }
+    #idleScreen.hidden { display:none; }
+    #idleOverlay { position:absolute; inset:0; background:radial-gradient(circle, rgba(10,5,18,0.3) 0%, rgba(10,5,18,0.9) 100%); z-index:2; pointer-events:none; }
+    .idle-content { position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; width:100%; max-width:100%; }
+    .idle-content .logo { font-size:clamp(48px,8vw,72px); font-weight:900; background:linear-gradient(135deg,var(--gold),var(--red)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:10px; letter-spacing:-2px; }
+    .idle-content .subtitle { font-size:clamp(24px,3vw,36px); color:var(--gold); margin-bottom:8px; font-weight:900; }
+    .idle-content .subtitle-small { font-size:clamp(14px,2vw,18px); color:#e0e0e0; margin-bottom:30px; font-weight:500; }
+    
+    #qrOverlay { margin-top:10px; padding:clamp(16px,3vw,30px); background:rgba(0,0,0,0.7); border:2px solid var(--gold); border-radius:24px; backdrop-filter:blur(20px); max-width:90vw; }
+    #qrOverlay.hidden { display:none; }
+    #qrOverlay .title { font-size:clamp(16px,2vw,22px); font-weight:800; color:var(--gold); margin-bottom:16px; }
+    #qrImg { width:clamp(180px,30vw,260px); height:auto; aspect-ratio:1; background:#fff; padding:12px; border-radius:16px; display:block; margin:0 auto; }
+    #qrCode { font-family:ui-monospace,monospace; font-size:clamp(28px,4vw,40px); font-weight:900; color:var(--gold); letter-spacing:10px; margin-top:16px; }
+    #qrUrl { font-size:11px; color:var(--dim); margin-top:10px; word-break:break-all; max-width:280px; margin-left:auto; margin-right:auto; }
+
+    #topBar { position:absolute; top:0; left:0; right:0; z-index:50; padding:6px 8px; padding-top:max(6px,env(safe-area-inset-top)); display:none; align-items:flex-start; justify-content:space-between; gap:6px; pointer-events:none; transition:opacity 0.5s ease; }
+    #topBar.show { display:flex; }
+    #topBar.faded { opacity:0.55; }
+    #nowHud { flex:0 1 auto; max-width:45%; padding:6px 12px; background:rgba(0,0,0,0.7); border:1.5px solid rgba(255,215,0,0.4); border-radius:14px; backdrop-filter:blur(10px); display:flex; align-items:center; gap:8px; min-height:36px; }
+    #nowHud .icon { font-size:16px; }
+    #nowHud .info { min-width:0; display:flex; flex-direction:column; overflow:hidden; }
+    #nowHud .label { font-size:7px; font-weight:800; color:var(--gold); letter-spacing:1.5px; margin-bottom:2px; }
+    #nowHud .singer { font-size:12px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #nowHud .song { font-size:10px; color:#a0a0b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    
+    #queueHud { flex:0 1 auto; max-width:45%; padding:6px 12px; background:rgba(0,0,0,0.7); border:1.5px solid rgba(255,46,85,0.4); border-radius:14px; backdrop-filter:blur(10px); display:flex; flex-direction:column; min-height:36px; justify-content:center; }
+    #queueHud.flash { animation:qflash 1.1s ease; }
+    @keyframes qflash { 0%,100%{border-color:rgba(255,46,85,0.4);} 35%{border-color:var(--gold);box-shadow:0 0 34px rgba(255,215,0,0.85);} }
+    #queueHud .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:3px; }
+    #queueHud .label { font-size:7px; font-weight:800; color:#ff6b6b; letter-spacing:1.5px; }
+    #queueHud .count { background:#ff2e55; color:#fff; font-size:8px; padding:0px 5px; border-radius:6px; font-weight:700; }
+    #queueHud .items { display:flex; flex-direction:row; gap:5px; overflow-x:auto; scrollbar-width:none; }
+    #queueHud .items::-webkit-scrollbar { display:none; }
+    #queueHud .q-item { display:flex; align-items:center; gap:5px; padding:3px 8px; background:rgba(255,255,255,0.06); border-radius:10px; flex-shrink:0; max-width:180px; }
+    #queueHud .q-item:first-child { background:rgba(255,46,85,0.2); border:1px solid rgba(255,46,85,0.5); }
+    #queueHud .q-pos { background:var(--gold); color:#000; font-size:8px; font-weight:800; min-width:14px; height:14px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+    #queueHud .q-item:first-child .q-pos { background:#ff2e55; color:#fff; }
+    #queueHud .q-info { display:flex; align-items:baseline; gap:4px; overflow:hidden; }
+    #queueHud .q-singer { font-weight:800; font-size:11px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #queueHud .q-song { font-size:10px; color:#a0a0b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    #miniQr { position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:max(12px,env(safe-area-inset-left)); z-index:400; display:none; flex-direction:row; align-items:center; gap:8px; padding:4px 10px 4px 4px; background:rgba(0,0,0,0.3); border:1.5px solid rgba(255,215,0,0.8); border-radius:8px; backdrop-filter:blur(3px); pointer-events:none; }
+    #miniQr.show { display:flex; }
+    #miniQr img { width:42px; height:42px; border-radius:4px; background:#fff; padding:2px; }
+    #miniQrCodeText { font-family:ui-monospace,monospace; font-size:13px; font-weight:800; color:var(--gold); letter-spacing:1px; }
+    #miniQrHint { font-size:9px; color:#fff; font-weight:800; text-transform:uppercase; }
+
+    #fsBtn, #minBtn, #ttsBtn { position:absolute; bottom:max(12px,env(safe-area-inset-bottom)); z-index:500; width:34px; height:34px; border-radius:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(10px); transition:all 0.2s; opacity:0.6; }
+    #fsBtn { right:max(12px,env(safe-area-inset-right)); }
+    #minBtn { right:max(54px,calc(env(safe-area-inset-right)+42px)); }
+    #ttsBtn { right:max(96px,calc(env(safe-area-inset-right)+84px)); }
+    #fsBtn:hover, #minBtn:hover, #ttsBtn:hover { opacity:1; background:rgba(255,215,0,0.9); color:#000; }
+    #ttsBtn.off { opacity:0.2; }
+
+    #connStatus { position:absolute; bottom:14px; left:14px; z-index:60; padding:6px 14px; background:rgba(0,0,0,0.7); border-radius:14px; font-size:11px; display:flex; align-items:center; gap:5px; pointer-events:none; }
+    #connDot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
+    #connDot.offline { background:var(--red); box-shadow:0 0 8px var(--red); }
+
+    #hostGate { display:none; position:fixed; inset:0; z-index:9999; background:radial-gradient(ellipse at top,#2a0a1a,#0a0512); flex-direction:column; align-items:center; justify-content:center; padding:30px 20px; text-align:center; }
+    #hostGate.show { display:flex; }
+    #hostGate h2 { font-size:24px; font-weight:800; color:var(--gold); margin-bottom:8px; }
+    #hostGate p { color:#a0a0b0; font-size:14px; margin-bottom:24px; max-width:340px; }
+    #hostGate input { padding:14px; font-size:16px; width:100%; max-width:360px; background:var(--card); color:#fff; border:2px solid #333; border-radius:12px; font-family:monospace; text-align:center; margin-bottom:16px; outline:none; }
+    #hostGate input:focus { border-color:var(--gold); }
+    #hostGate .btn-go { padding:14px 40px; background:linear-gradient(135deg,var(--red),#ff0044); border:none; border-radius:12px; color:#fff; font-size:16px; font-weight:700; cursor:pointer; width:100%; max-width:360px; }
+    #hostGate .err { color:var(--red); font-size:13px; margin-top:12px; min-height:18px; }
+    
+    #autoplayOverlay { position:fixed; inset:0; z-index:10000; background:rgba(10,5,18,0.95); backdrop-filter:blur(10px); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; cursor:pointer; }
+    #autoplayOverlay h2 { font-size:26px; font-weight:800; color:var(--gold); margin-bottom:12px; }
+    #autoplayOverlay p { font-size:15px; color:#a0a0b0; max-width:380px; }
+    
+    #resNotif { position:absolute; top:50px; right:12px; transform:translateX(120%); background:rgba(10,5,18,0.6); border-left:3px solid var(--gold); border-radius:8px; padding:8px 14px; display:flex; align-items:center; gap:10px; opacity:0; pointer-events:none; transition:all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); z-index:1000; max-width:280px; }
+    #resNotif.show { opacity:1; transform:translateX(0); }
+    #resNotif .res-header { font-size:8px; font-weight:800; color:var(--gold); text-transform:uppercase; }
+    #resNotif .res-title { font-size:12px; font-weight:800; color:#fff; }
+    #resNotif .res-singer { font-size:10px; color:var(--red); font-weight:700; }
+  </style>
+</head>
+<body>
+  <div id="playerWrap">
+    <div id="player"></div>
+    <div id="focusTrap" tabindex="0"></div>
+    <div id="playerBlocker"></div>
+    <button id="tapToPlayBtn" onclick="forcePlay()">▶ Tap to Play Video</button>
+    <div id="restoreOverlay" onclick="toggleMinimize(event)"><span>⛶</span><span>Click to Expand</span></div>
+
+    <div id="resNotif">
+      <div class="res-icon">🔔</div>
+      <div class="res-content">
+        <div class="res-header">Song Reserved</div>
+        <div class="res-title" id="resNotifTitle">Song Title</div>
+        <div class="res-singer" id="resNotifSinger">Singer Name</div>
+      </div>
+    </div>
+
+    <div id="topBar">
+      <div id="nowHud">
+        <div class="icon">🎤</div>
+        <div class="info"><span class="label">NOW SINGING</span><span class="singer" id="nowSinger">—</span><span class="song" id="nowSong">—</span></div>
+      </div>
+      <div id="queueHud">
+        <div class="head"><span class="label">📋 RESERVED <span class="count" id="queueCount">0</span></span></div>
+        <div class="items" id="queueItems"><div class="q-empty">No reservations</div></div>
+      </div>
+    </div>
+
+    <div id="miniQr">
+      <img id="miniQrImg" src="" alt="QR">
+      <div id="miniQrInfo">
+        <div id="miniQrCodeText">---</div>
+        <div id="miniQrHint">Scan to request</div>
+      </div>
+    </div>
+
+    <div id="connStatus"><span id="connDot"></span><span id="connText">Connected</span></div>
+    <button id="minBtn" onclick="toggleMinimize(event)" title="Minimize"><span>🗗</span></button>
+    <button id="ttsBtn" onclick="toggleTTS()" title="Voice"><span id="ttsIcon">🔊</span></button>
+    <button id="fsBtn" onclick="toggleFullscreen()" title="Fullscreen"><span id="fsIcon">⛶</span></button>
+  </div>
+
+  <div id="autoplayOverlay" onclick="markFirstInteraction()">
+    <h2>Tap Anywhere to Start</h2>
+    <p>To enable auto-play, sound, and fullscreen, browsers require you to interact once. After this, songs will play automatically.</p>
+  </div>
+
+  <div id="idleScreen">
+    <div id="idleOverlay"></div>
+    <div class="idle-content">
+      <div class="logo">🎤 VIDEoke</div>
+      <div class="subtitle" id="subText">Please select a song</div>
+      <div class="subtitle-small">Scan the QR code to reserve</div>
+      
+      <div id="qrOverlay" class="hidden">
+        <div class="title">📱 Scan to join</div>
+        <img id="qrImg" src="" alt="QR Code">
+        <div id="qrCode">------</div>
+        <div id="qrUrl"></div>
+      </div>
+      
+      <div id="noPartyMsg" style="margin-top:20px;color:var(--dim);font-size:15px;">⏳ Waiting for the host to start the party...</div>
+      
+      <div id="hostAdminInfo" style="display:none;margin-top:20px;padding:12px 20px; background:rgba(0,0,0,0.6); border:1px solid rgba(255,215,0,0.3); border-radius:10px; font-size:13px; color:#a0a0b0;">
+        🔑 Admin Password: <span id="hostAdminPw" style="color:var(--gold); font-family:monospace; font-weight:800; letter-spacing:1px;">--------</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="hostGate">
+    <h2>Host Access</h2>
+    <p>Enter your Host Code or Party Code to open the karaoke screen.</p>
+    <input id="hostCodeInput" placeholder="Code..." autocomplete="off">
+    <button class="btn-go" onclick="submitHostCode()">Open Karaoke</button>
+    <div class="err" id="hostGateErr"></div>
+  </div>
+
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>
-    // ✅ FIX: Direktang naka-point sa Render URL mo para hindi na mag-localhost
+    // ✅ HARDCODED RENDER URL
     const BACKEND_URL = 'https://videoke.onrender.com';
     const API = BACKEND_URL;
 
-    const ua = navigator.userAgent;
-    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const isMobile = isIOS || /Android/.test(ua) || /Mobi|Tablet/.test(ua);
-
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     let ytPlayer = null, ytReady = false;
     let currentVideoId = null;
     let currentSongId = null;
-    let errorCheckTimeout = null;
-    let hostCode = null, hostPartyCode = null, hostAdminToken = null;
-    let adminTokenRefreshInterval = null;
-    let autoFullscreenAttempted = false, firstInteractionDone = false;
+    let hostCode = null, hostPartyCode = null;
     let lastQueueLen = -1;
     let hudFadeTimer = null;
-    let resNotifTimer = null;
+    let firstInteractionDone = false;
+    let autoFullscreenAttempted = false;
 
-    // ✅ FIX: Sinigurong naka-connect sa Render
-    const socket = io(BACKEND_URL, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: 20,
-      reconnectionDelay: 2000,
-    });
-
-    // --- IDLE & HUD ---
-    function resetHudVisibility() {
-      const topBar = document.getElementById('topBar');
-      topBar.classList.remove('faded');
-      clearTimeout(hudFadeTimer);
-      if (currentVideoId) hudFadeTimer = setTimeout(() => topBar.classList.add('faded'), 5000);
-    }
-
-    function showReservationNotification(singer, title) {
-      const notif = document.getElementById('resNotif');
-      document.getElementById('resNotifSinger').textContent = `🎤 ${singer}`;
-      document.getElementById('resNotifTitle').textContent = title || 'Unknown Song';
-      notif.classList.add('show');
-      clearTimeout(resNotifTimer);
-      resNotifTimer = setTimeout(() => notif.classList.remove('show'), 5000);
-    }
-
-    // --- FULLSCREEN & MINIMIZE ---
-    function getFsElement() {
-      return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
-    }
-    function isFullscreen() { return !!getFsElement(); }
-
-    function toggleFullscreen() {
-      if (isIOS) { showToast('Tap the ⛶ button inside the video to fullscreen'); return; }
-      const w = document.getElementById('playerWrap');
-      if (!isFullscreen()) {
-        const req = w.requestFullscreen || w.webkitRequestFullscreen || w.mozRequestFullScreen || w.msRequestFullscreen;
-        if (req) req.call(w).catch(() => {});
-      } else {
-        const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-        if (exit) exit.call(document).catch(() => {});
-      }
-    }
-
-    function toggleMinimize(e) {
-      if (e) e.stopPropagation();
-      const wrap = document.getElementById('playerWrap');
-      wrap.classList.toggle('minimized');
-      if (wrap.classList.contains('minimized')) {
-        if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-      } else { tryAutoFullscreen(); }
-    }
-
-    async function tryAutoFullscreen() {
-      if (isIOS || isFullscreen() || !firstInteractionDone) return;
-      const wrap = document.getElementById('playerWrap');
-      if (wrap.classList.contains('minimized')) return;
-      try {
-        const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen || wrap.mozRequestFullScreen || wrap.msRequestFullscreen;
-        if (req) await req.call(wrap);
-        autoFullscreenAttempted = true;
-      } catch (e) { autoFullscreenAttempted = true; }
-    }
+    const socket = io(BACKEND_URL, { transports: ['websocket', 'polling'] });
 
     function markFirstInteraction() {
       if (firstInteractionDone) return;
       firstInteractionDone = true;
-      primeTTS();
+      document.getElementById('autoplayOverlay').style.display = 'none';
+      if (currentVideoId && ytPlayer) ytPlayer.playVideo();
       tryAutoFullscreen();
-      resetHudVisibility();
-      const focusTrap = document.getElementById('focusTrap');
-      if (focusTrap) focusTrap.focus();
-      if (currentVideoId) { try { ytPlayer.playVideo(); } catch {} }
-      const overlay = document.getElementById('autoplayOverlay');
-      if (overlay) overlay.style.display = 'none';
-      document.getElementById('tapToPlayBtn').style.display = 'none';
-    }
-    ['click', 'touchstart', 'keydown'].forEach(e => document.addEventListener(e, markFirstInteraction, { passive: true }));
-
-    function handleFsChange() {
-      const fs = isFullscreen();
-      document.body.classList.toggle('is-fullscreen', fs);
-      document.getElementById('fsIcon').textContent = fs ? '✕' : '⛶';
-    }
-    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(e => document.addEventListener(e, handleFsChange));
-
-    let toastEl = null;
-    function showToast(msg) {
-      if (!toastEl) {
-        toastEl = document.createElement('div');
-        toastEl.style.cssText = `position:fixed;bottom:70px;left:50%;transform:translateX(-50%);padding:12px 24px;background:rgba(0,0,0,0.9);color:#fff;border-radius:24px;font-size:14px;z-index:9999;pointer-events:none;border:1px solid rgba(255,215,0,0.5);opacity:0;transition:opacity 0.3s;max-width:80vw;text-align:center;`;
-        document.body.appendChild(toastEl);
-      }
-      toastEl.textContent = msg;
-      toastEl.style.opacity = '1';
-      clearTimeout(toastEl._t);
-      toastEl._t = setTimeout(() => { toastEl.style.opacity = '0'; }, 2500);
     }
 
-    // --- TTS (AI VOICE) ---
-    const TTS_KEY = 'videoke:ttsEnabled';
-    let ttsEnabled = localStorage.getItem(TTS_KEY) !== '0';
-    let ttsVoice = null;
-    let ttsPrimed = false;
-    const ttsSupported = 'speechSynthesis' in window;
-
-    function initTTS() {
-      if (!ttsSupported) { updateTTSButton(); return; }
-      const loadVoices = () => {
-        const voices = speechSynthesis.getVoices();
-        if (!voices.length) return;
-        ttsVoice = voices.find(v => v.lang.startsWith('en')) || voices[0];
-      };
-      loadVoices();
-      speechSynthesis.onvoiceschanged = loadVoices;
+    function tryAutoFullscreen() {
+      if (isIOS || document.fullscreenElement || !firstInteractionDone) return;
+      const wrap = document.getElementById('playerWrap');
+      if (wrap.classList.contains('minimized')) return;
+      const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
+      if (req) req.call(wrap).catch(()=>{});
     }
 
-    function primeTTS() {
-      if (!ttsSupported || ttsPrimed) return;
-      try {
-        const u = new SpeechSynthesisUtterance(' ');
-        u.volume = 0;
-        speechSynthesis.speak(u);
-        ttsPrimed = true;
-      } catch (e) {}
+    function toggleMinimize(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('playerWrap').classList.toggle('minimized');
     }
 
-    function speak(text, opts = {}) {
-      if (!ttsSupported || !ttsEnabled) return;
-      try {
-        speechSynthesis.cancel();
+    function toggleFullscreen() {
+      if (isIOS) return;
+      if (!document.fullscreenElement) document.getElementById('playerWrap').requestFullscreen().catch(()=>{});
+      else document.exitFullscreen().catch(()=>{});
+    }
+
+    // --- TTS ---
+    function toggleTTS() { /* Simplified for fix */ }
+    function speak(text) {
+      if ('speechSynthesis' in window) {
         const u = new SpeechSynthesisUtterance(text);
-        if (ttsVoice) u.voice = ttsVoice;
-        u.rate = opts.rate ?? 1.0;
-        u.pitch = opts.pitch ?? 1.05;
         speechSynthesis.speak(u);
-      } catch (e) {}
-    }
-
-    function announceNextSong(song) {
-      if (!ttsEnabled || !song) return;
-      const singer = song.singer || 'Guest';
-      const title = (song.title || '').replace(/karaoke|instrumental|lyrics/gi, '').trim();
-      speak(`Next up, ${singer}, singing ${title}.`, { rate: 1.0, pitch: 1.05 });
-    }
-
-    function toggleTTS() {
-      ttsEnabled = !ttsEnabled;
-      localStorage.setItem(TTS_KEY, ttsEnabled ? '1' : '0');
-      if (!ttsEnabled && ttsSupported) speechSynthesis.cancel();
-      updateTTSButton();
-    }
-
-    function updateTTSButton() {
-      const icon = document.getElementById('ttsIcon');
-      const btn = document.getElementById('ttsBtn');
-      const statusBtn = document.getElementById('ttsStatusBtn');
-      if (!ttsSupported) return;
-      if (icon) icon.textContent = ttsEnabled ? '🔊' : '🔇';
-      if (btn) btn.classList.toggle('off', !ttsEnabled);
-      if (statusBtn) statusBtn.textContent = ttsEnabled ? '🔊 AI Voice: On' : '🔇 AI Voice: Off';
-    }
-
-    function testTTS() {
-      if (!ttsSupported) return;
-      if (!ttsEnabled) { ttsEnabled = true; localStorage.setItem(TTS_KEY, '1'); updateTTSButton(); }
-      primeTTS();
-      setTimeout(() => speak('Next up, Juan, singing Tadhana.'), 100);
-    }
-
-    initTTS();
-    updateTTSButton();
-
-    // --- SESSION & GATE ---
-    function showHostGate() { document.getElementById('hostGate').classList.add('show'); }
-    function hideHostGate() { document.getElementById('hostGate').classList.remove('show'); }
-
-    async function verifyAndLoadHost(code, isPartyCode = false) {
-      try {
-        if (isPartyCode) {
-          const res = await fetch(API + '/api/verify-party?code=' + encodeURIComponent(code));
-          const data = await res.json();
-          if (!data.valid) return false;
-          hostPartyCode = data.partyCode;
-          hostCode = null;
-          localStorage.setItem('videoke:hostPartyCode', data.partyCode);
-          socket.emit('registerHost', { partyCode: data.partyCode });
-          updateQRCodeDisplay(data.partyCode);
-        } else {
-          const res = await fetch(API + '/api/host/verify?host=' + encodeURIComponent(code));
-          const data = await res.json();
-          if (!data.valid) return false;
-          hostCode = code;
-          hostAdminToken = data.token;
-          hostPartyCode = data.partyCode;
-          localStorage.setItem('videoke:hostCode', code);
-          document.getElementById('hostAdminPw').textContent = data.adminPassword || '--------';
-          document.getElementById('hostAdminInfo').style.display = 'block';
-          document.getElementById('hostControls').style.display = 'flex';
-          socket.emit('registerHost', { hostCode: code });
-          updateQRCodeDisplay(data.partyCode);
-        }
-        hideHostGate();
-        return true;
-      } catch (e) { 
-        console.warn('Connection failed', e);
-        return false; 
       }
-    }
-
-    async function initHost() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const sessionCode = urlParams.get('session');
-      const partyCode = urlParams.get('party');
-      const savedHost = localStorage.getItem('videoke:hostCode');
-      const savedParty = localStorage.getItem('videoke:hostPartyCode');
-
-      if (sessionCode) {
-        if (!await verifyAndLoadHost(sessionCode, false)) showHostGate();
-      } else if (partyCode) {
-        if (!await verifyAndLoadHost(partyCode, true)) showHostGate();
-      } else if (savedHost) {
-        if (!await verifyAndLoadHost(savedHost, false)) showHostGate();
-      } else if (savedParty) {
-        if (!await verifyAndLoadHost(savedParty, true)) showHostGate();
-      } else {
-        showHostGate();
-      }
-    }
-
-    function submitHostCode() {
-      let code = document.getElementById('hostCodeInput').value.trim();
-      if (!code) return;
-      document.getElementById('hostGateErr').textContent = '';
-      const isParty = code.length === 6;
-      if (!isParty) code = code.toLowerCase();
-      verifyAndLoadHost(code, isParty).then(ok => {
-        if (!ok) document.getElementById('hostGateErr').textContent = '❌ Invalid Host or Party Code';
-      });
-    }
-
-    // --- YOUTUBE PLAYER ---
-    function onYouTubeIframeAPIReady() {
-      ytPlayer = new YT.Player('player', {
-        height: '100%', width: '100%', videoId: '',
-        playerVars: { autoplay: 0, controls: 0, modestbranding: 1, rel: 0, fs: 0, playsinline: 1, iv_load_policy: 3, enablejsapi: 1, origin: window.location.origin },
-        events: {
-          onReady: (e) => {
-            ytReady = true;
-            const focusTrap = document.getElementById('focusTrap');
-            if (focusTrap) focusTrap.focus();
-          },
-          onStateChange: (e) => {
-            if (e.data === 0 && currentVideoId) { // Ended
-              if (socket.connected) socket.emit('songEnded');
-              stopVideo();
-            }
-            if (e.data === 1) { // Playing
-              resetHudVisibility();
-              document.getElementById('tapToPlayBtn').style.display = 'none';
-              if (currentVideoId && !autoFullscreenAttempted && !isIOS) {
-                autoFullscreenAttempted = true;
-                tryAutoFullscreen();
-              }
-            }
-          },
-          onError: (e) => {
-            if (!currentVideoId || !socket.connected) return;
-            if ([2, 5, 100, 101, 150].includes(e.data)) {
-              socket.emit('videoFailed', { videoId: currentVideoId });
-              stopVideo();
-            }
-          },
-        },
-      });
     }
 
     // --- SOCKET EVENTS ---
     socket.on('connect', () => {
       document.getElementById('connDot').classList.remove('offline');
-      document.getElementById('connText').textContent = 'Connected';
       if (hostCode) socket.emit('registerHost', { hostCode });
       else if (hostPartyCode) socket.emit('registerHost', { partyCode: hostPartyCode });
-    });
-
-    socket.on('disconnect', () => {
-      document.getElementById('connDot').classList.add('offline');
-      document.getElementById('connText').textContent = 'Disconnected';
-    });
-
-    socket.on('hostRejected', () => {
-      showHostGate();
-      showToast('❌ Session expired or invalid.');
     });
 
     socket.on('command', (cmd) => {
@@ -319,126 +253,146 @@
       else if (cmd.type === 'pause' && ytReady) ytPlayer.pauseVideo();
       else if (cmd.type === 'resume' && ytReady) ytPlayer.playVideo();
       else if (cmd.type === 'stop') stopVideo();
-      else if (cmd.type === 'volume' && ytReady) ytPlayer.setVolume(cmd.value);
     });
 
     socket.on('state', (s) => {
-      const queueLength = (s.queue || []).length;
-      if (lastQueueLen >= 0 && queueLength > lastQueueLen) {
-        const qh = document.getElementById('queueHud');
-        qh.classList.remove('flash'); void qh.offsetWidth; qh.classList.add('flash');
-        const newestSong = s.queue[s.queue.length - 1];
-        if (newestSong) showReservationNotification(newestSong.singer, newestSong.title);
+      const qLen = (s.queue || []).length;
+      if (lastQueueLen >= 0 && qLen > lastQueueLen) {
+        const notif = document.getElementById('resNotif');
+        document.getElementById('resNotifTitle').textContent = s.queue[qLen-1].title;
+        document.getElementById('resNotifSinger').textContent = s.queue[qLen-1].singer;
+        notif.classList.add('show');
+        setTimeout(() => notif.classList.remove('show'), 4000);
       }
-      lastQueueLen = queueLength;
-      updateQueueHUD(s);
+      lastQueueLen = qLen;
+      
+      document.getElementById('queueCount').textContent = qLen;
+      if (qLen === 0) document.getElementById('queueItems').innerHTML = '<div class="q-empty">No reservations</div>';
+      else {
+        document.getElementById('queueItems').innerHTML = s.queue.map((q, i) => `
+          <div class="q-item"><div class="q-pos">${i+1}</div><div class="q-info"><span class="q-singer">${q.singer}</span><span class="q-song">${q.title}</span></div></div>
+        `).join('');
+      }
+
       if (s.nowPlaying) {
-        updateNowHUD(s.nowPlaying);
-        if (currentSongId == null || currentSongId !== s.nowPlaying.id) {
+        document.getElementById('topBar').classList.add('show');
+        document.getElementById('nowSinger').textContent = s.nowPlaying.singer;
+        document.getElementById('nowSong').textContent = s.nowPlaying.title;
+        
+        if (currentSongId !== s.nowPlaying.id) {
           playVideo(s.nowPlaying, true);
         }
       } else {
+        document.getElementById('topBar').classList.remove('show');
         if (!currentVideoId) showIdle();
       }
     });
 
-    socket.on('sessionEnded', () => {
-      localStorage.removeItem('videoke:hostCode');
-      localStorage.removeItem('videoke:hostPartyCode');
-      window.location.href = '/';
+    socket.on('hostRejected', () => {
+      document.getElementById('hostGate').classList.add('show');
+      document.getElementById('hostGateErr').textContent = '❌ Session expired.';
     });
 
-    // --- PLAYBACK LOGIC ---
-    function playVideo(song, isSync = false, retry = 0) {
-      if (!song?.videoId) return;
-      const songKey = (song.id != null) ? song.id : song.videoId;
-      if (currentSongId != null && currentSongId === songKey) return;
-
-      if (!isSync && retry === 0) announceNextSong(song);
-
-      if (!ytPlayer || !ytReady) {
-        if (retry > 20) return;
-        return setTimeout(() => playVideo(song, isSync, retry + 1), 500);
-      }
-
-      document.getElementById('player').style.display = 'block';
-      currentVideoId = song.videoId;
-      currentSongId = songKey;
-      updateNowHUD(song);
-      hideIdle();
-      document.getElementById('miniQr').classList.add('show');
-      resetHudVisibility();
-      if (!isIOS) tryAutoFullscreen();
-
-      try { ytPlayer.loadVideoById(song.videoId); } catch {}
-      setTimeout(() => { try { ytPlayer.playVideo(); } catch {} }, 800);
+    // --- PLAYER LOGIC ---
+    function onYouTubeIframeAPIReady() {
+      ytPlayer = new YT.Player('player', {
+        height: '100%', width: '100%', videoId: '',
+        playerVars: { autoplay: 0, controls: 0, modestbranding: 1, rel: 0, fs: 0, playsinline: 1 },
+        events: {
+          onReady: () => { ytReady = true; },
+          onStateChange: (e) => { if (e.data === 0 && currentVideoId) { socket.emit('songEnded'); stopVideo(); } },
+          onError: () => { if (currentVideoId) socket.emit('videoFailed', { videoId: currentVideoId }); stopVideo(); }
+        }
+      });
     }
 
-    function forcePlay() {
-      if (ytPlayer && ytReady) {
-        try { ytPlayer.playVideo(); } catch {}
-        document.getElementById('tapToPlayBtn').style.display = 'none';
-      }
+    function playVideo(song, isSync = false) {
+      if (!ytReady || !song) return;
+      currentVideoId = song.videoId;
+      currentSongId = song.id;
+      document.getElementById('player').style.display = 'block';
+      hideIdle();
+      if (!isSync) speak(`Next up, ${song.singer}, singing ${song.title}`);
+      ytPlayer.loadVideoById(song.videoId);
     }
 
     function stopVideo() {
-      currentVideoId = null;
-      currentSongId = null;
-      if (ytPlayer && ytReady) { try { ytPlayer.stopVideo(); } catch {} }
+      currentVideoId = null; currentSongId = null;
+      if (ytPlayer && ytReady) ytPlayer.stopVideo();
       document.getElementById('player').style.display = 'none';
-      document.getElementById('topBar').classList.remove('show');
-      document.getElementById('miniQr').classList.remove('show');
       showIdle();
     }
 
-    function updateNowHUD(song) {
-      document.getElementById('nowSinger').textContent = song.singer || '—';
-      document.getElementById('nowSong').textContent = song.title || '—';
-      document.getElementById('topBar').classList.add('show');
-    }
-
-    function updateQueueHUD(state) {
-      const list = state.queue || [];
-      document.getElementById('queueCount').textContent = list.length;
-      const el = document.getElementById('queueItems');
-      if (!list.length) {
-        el.innerHTML = '<div class="q-empty">No reservations</div>';
-      } else {
-        el.innerHTML = list.map((q, i) => `
-          <div class="q-item">
-            <div class="q-pos">${i + 1}</div>
-            <div class="q-info">
-              <span class="q-singer">${esc(q.singer)}</span>
-              <span class="q-song">${esc(q.title)}</span>
-            </div>
-          </div>`).join('');
-      }
-      document.getElementById('topBar').classList.add('show');
+    function forcePlay() {
+      if (ytPlayer && ytReady) ytPlayer.playVideo();
+      document.getElementById('tapToPlayBtn').style.display = 'none';
     }
 
     function showIdle() { document.getElementById('idleScreen').classList.remove('hidden'); }
     function hideIdle() { document.getElementById('idleScreen').classList.add('hidden'); }
 
-    function updateQRCodeDisplay(code) {
-      const overlay = document.getElementById('qrOverlay');
-      const noParty = document.getElementById('noPartyMsg');
-      if (!code) {
-        overlay.classList.add('hidden');
-        noParty.style.display = 'block';
-        return;
+    // --- SESSION LOADING ---
+    async function initHost() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sessionCode = urlParams.get('session');
+      const partyCode = urlParams.get('party');
+      const savedHost = localStorage.getItem('videoke:hostCode');
+      const savedParty = localStorage.getItem('videoke:hostPartyCode');
+
+      let codeToTry = sessionCode || savedHost;
+      let isParty = false;
+
+      if (!codeToTry && (partyCode || savedParty)) {
+        codeToTry = partyCode || savedParty;
+        isParty = true;
       }
-      const url = location.origin + '/remote?party=' + code;
-      document.getElementById('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=520x520&data=' + encodeURIComponent(url);
-      document.getElementById('qrCode').textContent = code;
-      document.getElementById('miniQrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=' + encodeURIComponent(url);
-      document.getElementById('miniQrCodeText').textContent = code;
-      overlay.classList.remove('hidden');
-      noParty.style.display = 'none';
+
+      if (!codeToTry) return document.getElementById('hostGate').classList.add('show');
+
+      try {
+        if (isParty) {
+          const res = await fetch(`${API}/api/verify-party?code=${codeToTry}`);
+          const data = await res.json();
+          if (!data.valid) throw new Error('Invalid');
+          hostPartyCode = data.partyCode;
+          localStorage.setItem('videoke:hostPartyCode', hostPartyCode);
+          socket.emit('registerHost', { partyCode: hostPartyCode });
+          updateQR(hostPartyCode);
+        } else {
+          const res = await fetch(`${API}/api/host/verify?host=${codeToTry}`);
+          const data = await res.json();
+          if (!data.valid) throw new Error('Invalid');
+          hostCode = codeToTry;
+          hostPartyCode = data.partyCode;
+          localStorage.setItem('videoke:hostCode', hostCode);
+          document.getElementById('hostAdminPw').textContent = data.adminPassword;
+          document.getElementById('hostAdminInfo').style.display = 'block';
+          socket.emit('registerHost', { hostCode });
+          updateQR(hostPartyCode);
+        }
+        document.getElementById('hostGate').classList.remove('show');
+      } catch (err) {
+        document.getElementById('hostGate').classList.add('show');
+      }
     }
 
-    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    async function submitHostCode() {
+      const val = document.getElementById('hostCodeInput').value.trim();
+      if (!val) return;
+      window.location.href = val.length === 6 ? `/host?party=${val}` : `/host?session=${val}`;
+    }
 
-    // Start
+    function updateQR(code) {
+      const url = location.origin + '/remote?party=' + code;
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=520x520&data=${encodeURIComponent(url)}`;
+      document.getElementById('qrCode').textContent = code;
+      document.getElementById('qrUrl').textContent = url;
+      document.getElementById('miniQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(url)}`;
+      document.getElementById('miniQrCodeText').textContent = code;
+      document.getElementById('qrOverlay').classList.remove('hidden');
+      document.getElementById('noPartyMsg').style.display = 'none';
+    }
+
     initHost();
   </script>
 </body>
