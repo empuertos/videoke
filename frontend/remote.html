@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Videoke Remote">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <script src="/config.js?v=6"></script>
+  <script src="/config.js?v=7"></script>
   <style>
     :root { --gold:#ffd700; --red:#ff2e55; --purple:#a855f7; --bg:#0a0512; --card:#16101f; --card2:#1e1630; --border:rgba(255,255,255,0.08); --dim:#8888a0; --green:#4ade80; }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -1221,7 +1221,6 @@
     }
 
     // --- SEARCH LOGIC ---
-    // ✅ DEFAULT: Search ang unang bukas
     let currentMode = 'search'; 
     let currentFilter = 'karaoke';
     let currentQuery = '';
@@ -1301,23 +1300,37 @@
     });
 
     let recommendLoaded = false;
+    // ✅ FALLBACK: Mga sikat na kanta kung mag-fail ang backend
+    const FALLBACK_RECOMMENDATIONS = [
+      { videoId: '2tf1C12gD8k', title: 'Tadhana - Moira Dela Torre (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: 'b1kbLwvqugk', title: 'Ere - Juan Karlos (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: '1P9X5dA5R2M', title: 'Dandelions - Ruth B (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: '6Yc8wP1Q2r4', title: 'Ikaw Lang - Nobita (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: 'P9C0yQ4X6Zk', title: 'Sana - Up Dharma Down (Karaoke)', author: 'Karaoke Hits' }
+    ];
+
     async function loadRecommendations() {
       if (recommendLoaded) return;
       try {
-        const r = await fetch(API + '/api/recommend', { signal: AbortSignal.timeout(30000) });
+        const r = await fetch(API + '/api/recommend', { signal: AbortSignal.timeout(15000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         
+        let items = data.results || data.items || [];
+        
+        // ✅ FALLBACK: Kung walang nahanap ang backend, magbigay ng hardcoded
+        if (items.length === 0) {
+          items = FALLBACK_RECOMMENDATIONS;
+        }
+
         renderRecommendChips(data.chips || []);
-        renderRecommendItems(data.results || data.items || []);
+        renderRecommendItems(items);
         recommendLoaded = true;
       } catch (e) {
-        document.getElementById('recommendResults').innerHTML = `
-          <div class="sr-msg"><span class="emoji">🎤</span>
-            Popular karaoke loading failed.<br>
-            <button class="retry-btn">Retry</button>
-          </div>`;
+        // ✅ FALLBACK: Ipakita pa rin ang kanta kahit nag-crash ang fetch
+        renderRecommendItems(FALLBACK_RECOMMENDATIONS);
         renderRecommendChips(RECOMMEND_CHIPS_FALLBACK);
+        recommendLoaded = true;
       }
     }
 
