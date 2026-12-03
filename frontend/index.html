@@ -5,427 +5,126 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0512">
   <title>VIDEoke YT — Free Karaoke</title>
-  <meta name="description" content="Free multi-tenant YouTube karaoke. No ads, no fees, forever.">
-  
-  <!-- PWA Manifest -->
-  <link rel="manifest" href="/manifest-home.json">
-  <link rel="apple-touch-icon" href="/icon-192.png">
-  
-  <!-- Cache Buster sa config.js para laging updated -->
-  <script src="/config.js?v=2"></script>
-
+  <script src="/config.js?v=4"></script>
   <style>
-    :root { 
-      --gold: #ffd700; 
-      --red: #ff2e55; 
-      --green: #4ade80; 
-      --bg: #0a0512; 
-      --card: #16101f; 
-      --card2: #1e1630; 
-      --dim: #8888a0; 
-      --border: rgba(255,255,255,0.08); 
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body { 
-      background: var(--bg); color: #fff; 
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-      min-height: 100vh; min-height: 100dvh; 
-      display: flex; flex-direction: column; align-items: center; 
-      padding: 24px 16px; padding-top: max(24px, env(safe-area-inset-top));
-      line-height: 1.5; overflow-x: hidden;
-    }
-    
-    /* Hero Section */
-    .hero { text-align: center; margin-bottom: 24px; margin-top: 20px; }
-    .hero .icon { font-size: 64px; margin-bottom: 8px; filter: drop-shadow(0 4px 10px rgba(255,215,0,0.3)); }
-    .hero h1 { 
-      font-size: 36px; font-weight: 900; letter-spacing: -1px; margin-bottom: 8px;
-      background: linear-gradient(135deg, var(--gold), var(--red)); 
-      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; 
-    }
-    .hero p { color: var(--dim); font-size: 15px; }
-    
-    /* Free Pill */
-    .free-pill { 
-      display: inline-flex; align-items: center; gap: 8px; 
-      padding: 8px 18px; margin-top: 16px; margin-bottom: 24px;
-      background: linear-gradient(135deg, rgba(74,222,128,0.12), rgba(255,215,0,0.08)); 
-      border: 1.5px solid rgba(74,222,128,0.4); border-radius: 30px; font-size: 13px; font-weight: 700; 
-    }
-    .free-pill .tag { color: var(--green); font-size: 11px; letter-spacing: 1px; background: rgba(74,222,128,0.15); padding: 2px 8px; border-radius: 10px; }
-
-    /* Stats Bar */
-    .stats-container { display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 400px; }
-    .stat-box { 
-      flex: 1; min-width: 100px; background: var(--card); border: 1px solid var(--border); 
-      padding: 10px 14px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;
-      font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: 0.5px;
-    }
-    .stat-box .val { color: #fff; font-size: 14px; font-family: ui-monospace, monospace; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
-
-    /* Buttons */
-    .actions { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 400px; margin-bottom: 32px; }
-    .btn { 
-      width: 100%; padding: 16px; border-radius: 16px; border: none; font-size: 16px; font-weight: 800; 
-      color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
-      font-family: inherit; transition: transform 0.1s, opacity 0.2s;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-install { background: linear-gradient(135deg, #8b5cf6, #6d28d9); display: none; }
-    .btn-start { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 20px rgba(16,185,129,0.3); }
-    .btn-join { background: linear-gradient(135deg, var(--red), #e11d48); box-shadow: 0 6px 20px rgba(255,46,85,0.3); }
-
-    /* Info Box */
-    .info-box { 
-      background: var(--card); border: 1px dashed var(--dim); border-radius: 16px; 
-      padding: 20px; text-align: center; font-size: 13px; color: #c0c0d0; line-height: 1.6; width: 100%; max-width: 400px; margin-bottom: 32px;
-    }
-    .info-box .title { font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; }
-
-    /* Support Section */
-    .support-card { 
-      width: 100%; max-width: 400px; background: linear-gradient(180deg, rgba(255,215,0,0.06) 0%, rgba(10,5,18,0.4) 100%); 
-      border: 1px solid rgba(255,215,0,0.22); border-radius: 20px; padding: 24px 20px; text-align: center; margin-bottom: 32px;
-    }
-    .support-title { font-size: 16px; font-weight: 800; color: var(--gold); margin-bottom: 10px; }
-    .support-text { font-size: 12px; line-height: 1.7; color: #c0c0d0; margin-bottom: 16px; }
-    .support-qr-grid { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
-    .support-qr-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .support-qr-wrap { display: inline-block; padding: 6px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
-    .support-qr { display: block; width: 80px; height: 80px; border-radius: 6px; object-fit: contain; }
-    .support-qr-label { font-size: 10px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
-
-    /* Footer */
-    .footer { text-align: center; font-size: 12px; color: #666; margin-top: auto; padding-bottom: 20px; }
-    .footer a { color: var(--dim); text-decoration: none; font-weight: 700; margin: 0 8px; }
-    .footer a:hover { color: var(--gold); }
-
-    /* Modal */
-    .modal-overlay { 
-      position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); 
-      z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px;
-    }
-    .modal-overlay.active { display: flex; }
-    .modal { 
-      background: var(--card2); width: 100%; max-width: 360px; border-radius: 24px; padding: 24px; 
-      border: 1px solid var(--gold); text-align: center; position: relative;
-      animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-    @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-    .modal h3 { font-size: 20px; margin-bottom: 8px; color: var(--gold); }
-    .modal p { font-size: 13px; color: var(--dim); margin-bottom: 20px; }
-    .modal input { 
-      width: 100%; padding: 16px; text-align: center; font-size: 24px; font-family: ui-monospace, monospace; 
-      letter-spacing: 5px; background: rgba(0,0,0,0.5); border: 2px solid var(--dim); color: #fff; 
-      border-radius: 12px; margin-bottom: 16px; outline: none; transition: border-color 0.2s;
-    }
-    .modal input:focus { border-color: var(--gold); }
-    .modal .btn-close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--dim); font-size: 24px; cursor: pointer; }
-    
-    .credentials-box { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left; }
-    .cred-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; }
-    .cred-row:last-child { margin-bottom: 0; }
-    .cred-label { color: var(--dim); }
-    .cred-val { font-family: ui-monospace, monospace; font-weight: 700; color: var(--gold); letter-spacing: 1px; }
+    :root { --gold:#ffd700; --red:#ff2e55; --green:#4ade80; --bg:#0a0512; --card:#16101f; --dim:#8888a0; --border:rgba(255,255,255,0.08); }
+    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+    body { background:var(--bg); color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px; line-height:1.5; }
+    .hero { text-align:center; margin-bottom:24px; margin-top:20px; }
+    .hero .icon { font-size:64px; margin-bottom:8px; }
+    .hero h1 { font-size:36px; font-weight:900; background:linear-gradient(135deg,var(--gold),var(--red)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .hero p { color:var(--dim); font-size:15px; }
+    .stats-container { display:flex; gap:10px; margin-bottom:28px; width:100%; max-width:400px; }
+    .stat-box { flex:1; background:var(--card); border:1px solid var(--border); padding:10px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; font-weight:700; color:var(--dim); }
+    .stat-box .val { color:#fff; font-family:monospace; }
+    .actions { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin-bottom:32px; }
+    .btn { width:100%; padding:16px; border-radius:16px; border:none; font-size:16px; font-weight:800; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:0.2s; }
+    .btn-start { background:linear-gradient(135deg,#10b981,#059669); }
+    .btn-join { background:linear-gradient(135deg,var(--red),#e11d48); }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:9999; display:none; align-items:center; justify-content:center; padding:20px; }
+    .modal-overlay.active { display:flex; }
+    .modal { background:var(--card); width:100%; max-width:360px; border-radius:24px; padding:24px; border:1px solid var(--gold); text-align:center; }
+    .modal h3 { font-size:20px; color:var(--gold); margin-bottom:12px; }
+    .modal input { width:100%; padding:16px; text-align:center; font-size:24px; font-family:monospace; letter-spacing:5px; background:rgba(0,0,0,0.5); border:2px solid var(--dim); color:#fff; border-radius:12px; margin-bottom:16px; outline:none; }
+    .cred-box { background:rgba(0,0,0,0.4); border-radius:12px; padding:16px; margin-bottom:20px; text-align:left; }
+    .cred-row { display:flex; justify-content:space-between; margin-bottom:8px; }
+    .cred-val { font-family:monospace; color:var(--gold); font-weight:800; }
   </style>
 </head>
 <body>
-
   <div class="hero">
     <div class="icon">🎤</div>
     <h1>VIDEoke YT</h1>
     <p>Start your own karaoke party or join one</p>
   </div>
 
-  <div class="free-pill">
-    <span style="font-size: 16px;">🎉</span>
-    <span class="tag">FREE</span>
-    <span style="color:#c0c0d0;">No fees · No ads · No signup</span>
-  </div>
-
-  <!-- LIVE STATS -->
   <div class="stats-container">
-    <div class="stat-box">
-      <div class="dot"></div> 
-      <span class="val" id="stat-online">—</span> ONLINE
-    </div>
-    <div class="stat-box">
-      🎉 <span class="val" id="stat-parties">—</span> PARTIES
-    </div>
-    <div class="stat-box">
-      👥 <span class="val" id="stat-visitors">—</span> VISITORS
-    </div>
+    <div class="stat-box"><span class="dot" style="background:var(--green);width:8px;height:8px;border-radius:50%;"></span> <span class="val" id="stat-online">—</span> ONLINE</div>
+    <div class="stat-box">🎉 <span class="val" id="stat-parties">—</span> PARTIES</div>
+    <div class="stat-box">👥 <span class="val" id="stat-visitors">—</span> VISITORS</div>
   </div>
 
-  <!-- MAIN BUTTONS -->
   <div class="actions">
-    <button class="btn btn-install" id="installBtn" onclick="installPWA()">
-      📲 Install VIDEoke (Home)
-    </button>
-
-    <button class="btn btn-start" id="startBtn" onclick="startKaraoke()">
-      🎉 Start New Karaoke
-    </button>
-
-    <button class="btn btn-join" onclick="openJoinModal()">
-      📱 Join a Party
-    </button>
+    <button class="btn btn-start" id="startBtn" onclick="startKaraoke()">🎉 Start New Karaoke</button>
+    <button class="btn btn-join" onclick="document.getElementById('joinModal').classList.add('active')">📱 Join a Party</button>
   </div>
 
-  <!-- SMART TV INFO -->
-  <div class="info-box">
-    <div class="title">📺 Using a Smart TV?</div>
-    No need to download anything. Just open this website in your TV's web browser and tap "Start New Karaoke".
-  </div>
-
-  <!-- SUPPORT SECTION -->
-  <div class="support-card">
-    <div class="support-title">💝 Support the Developer</div>
-    <div class="support-text">
-      VIDEoke YT is <b>100% free forever</b> — no fees, no ads, no paywalls, no signup. Anyone can start a party in seconds.
-    </div>
-
-    <div class="support-qr-grid">
-      <div class="support-qr-item">
-        <div class="support-qr-wrap">
-          <img src="/support-qr-gcash.png" alt="GCash QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
-        </div>
-        <div class="support-qr-label">💙 GCash</div>
-      </div>
-      <div class="support-qr-item">
-        <div class="support-qr-wrap">
-          <img src="/support-qr-maya.png" alt="Maya QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
-        </div>
-        <div class="support-qr-label">💚 Maya</div>
-      </div>
-      <div class="support-qr-item">
-        <div class="support-qr-wrap">
-          <img src="/support-qr-palawanpay.png" alt="PalawanPay QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
-        </div>
-        <div class="support-qr-label">💜 PalawanPay</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- FOOTER -->
-  <div class="footer">
-    <div style="margin-bottom: 12px;">
-      <a href="/faq">❓ Help / FAQ</a>
-      <a href="https://github.com/empuertos/videoke" target="_blank" rel="noopener">📖 GitHub</a>
-    </div>
-    <div>Created with ❤️ by <b>Steve</b> · © <span id="year"></span></div>
-  </div>
-
-  <!-- MODAL: JOIN PARTY -->
+  <!-- JOIN MODAL -->
   <div class="modal-overlay" id="joinModal">
     <div class="modal">
-      <button class="btn-close" onclick="closeJoinModal()">×</button>
       <h3>📱 Join a Party</h3>
-      <p>Enter the 6-character code shown on the TV screen.</p>
-      <input type="text" id="partyCodeInput" placeholder="XXXXXX" maxlength="6" autocomplete="off" oninput="this.value = this.value.toUpperCase()">
+      <p style="font-size:13px; color:var(--dim); margin-bottom:16px;">Enter the 6-character code shown on the TV.</p>
+      <input type="text" id="partyCodeInput" placeholder="XXXXXX" maxlength="6" oninput="this.value=this.value.toUpperCase()">
       <button class="btn btn-join" onclick="submitJoin()">Join Party</button>
-      <p id="joinError" style="color: var(--red); margin-top: 12px; margin-bottom: 0; font-weight: 700; display: none;">❌ Invalid Party Code</p>
+      <button class="btn" style="background:transparent;color:#888;margin-top:10px;" onclick="document.getElementById('joinModal').classList.remove('active')">Cancel</button>
     </div>
   </div>
 
-  <!-- MODAL: SESSION CREATED -->
+  <!-- SESSION MODAL -->
   <div class="modal-overlay" id="sessionModal">
     <div class="modal">
       <h3>🎉 Karaoke Started!</h3>
-      <p>Save these details. You'll need them to control the party.</p>
-      
-      <div class="credentials-box">
-        <div class="cred-row">
-          <span class="cred-label">Party Code:</span>
-          <span class="cred-val" id="disp-party-code">------</span>
-        </div>
-        <div class="cred-row">
-          <span class="cred-label">Admin Password:</span>
-          <span class="cred-val" id="disp-admin-pw">--------</span>
-        </div>
+      <div class="cred-box">
+        <div class="cred-row"><span>Party Code:</span><span class="cred-val" id="disp-party-code">------</span></div>
+        <div class="cred-row"><span>Admin Password:</span><span class="cred-val" id="disp-admin-pw">--------</span></div>
       </div>
-      
-      <button class="btn btn-start" id="openHostBtn" onclick="openHostScreen()">📺 Open Host Screen</button>
+      <button class="btn btn-start" onclick="openHostScreen()">📺 Open Host Screen</button>
     </div>
   </div>
 
   <script>
-    // Eksaktong Render URL mo
-    const API_URL = 'https://videoke.onrender.com';
-    
-    // Global variable para sa session na gagawin
+    const API_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'https://videoke.onrender.com';
     let currentHostCode = null;
 
-    document.getElementById('year').textContent = new Date().getFullYear();
-
-    // ==========================================
-    // 1. STATS FETCHING (With Timeout & Fallback)
-    // ==========================================
     async function updateLiveStats() {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000); // 12s timeout for Render cold starts
-
+        const t = setTimeout(() => controller.abort(), 10000);
         const res = await fetch(`${API_URL}/api/stats`, { signal: controller.signal });
-        clearTimeout(timeoutId);
-
-        if (!res.ok) throw new Error('Network response was not ok');
-        
+        clearTimeout(t);
         const data = await res.json();
-
-        // Update UI
         document.getElementById('stat-online').textContent = data.onlineVisitors || 0;
         document.getElementById('stat-parties').textContent = data.activeParties || 0;
         document.getElementById('stat-visitors').textContent = data.totalVisitors || 0;
-
-      } catch (error) {
-        console.warn('Stats fetch failed:', error.message);
-        // Ipakita ang 0 imbes na "—" kung nag-timeout o nag-error
+      } catch {
         document.getElementById('stat-online').textContent = '0';
         document.getElementById('stat-parties').textContent = '0';
         document.getElementById('stat-visitors').textContent = '0';
       }
     }
-
-    // Patakbuhin agad
     updateLiveStats();
-    // I-refresh every 15 seconds
     setInterval(updateLiveStats, 15000);
 
-    // ==========================================
-    // 2. START KARAOKE LOGIC
-    // ==========================================
     async function startKaraoke() {
       const btn = document.getElementById('startBtn');
-      const originalText = btn.innerHTML;
-      
-      btn.innerHTML = '⏳ Creating Party...';
-      btn.disabled = true;
-
+      btn.textContent = '⏳ Creating...';
       try {
         const res = await fetch(`${API_URL}/api/session/create`, { method: 'POST' });
-        if (!res.ok) throw new Error('Failed to create session');
-        
         const data = await res.json();
-        
-        // I-save ang host code para magamit sa openHostScreen()
         currentHostCode = data.hostCode;
-        
-        // I-update ang modal contents
         document.getElementById('disp-party-code').textContent = data.partyCode;
         document.getElementById('disp-admin-pw').textContent = data.adminPassword;
-        
-        // Ipakita ang modal
         document.getElementById('sessionModal').classList.add('active');
-
-      } catch (error) {
-        alert('❌ Failed to create party. Please check your internet connection or try again.');
-      } finally {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
+      } catch {
+        alert('❌ Failed to create session.');
       }
+      btn.textContent = '🎉 Start New Karaoke';
     }
 
     function openHostScreen() {
-      if (currentHostCode) {
-        window.location.href = `/host?session=${currentHostCode}`;
-      }
-    }
-
-    // ==========================================
-    // 3. JOIN PARTY LOGIC
-    // ==========================================
-    function openJoinModal() {
-      document.getElementById('joinModal').classList.add('active');
-      document.getElementById('partyCodeInput').value = '';
-      document.getElementById('joinError').style.display = 'none';
-      setTimeout(() => document.getElementById('partyCodeInput').focus(), 100);
-    }
-
-    function closeJoinModal() {
-      document.getElementById('joinModal').classList.remove('active');
+      if (currentHostCode) window.location.href = `/host?session=${currentHostCode}`;
     }
 
     async function submitJoin() {
-      const code = document.getElementById('partyCodeInput').value.trim().toUpperCase();
-      if (code.length !== 6) {
-        showJoinError();
-        return;
-      }
-
-      const btn = document.querySelector('#joinModal .btn-join');
-      const originalText = btn.innerHTML;
-      btn.innerHTML = '⏳ Checking...';
-      btn.disabled = true;
-
+      const code = document.getElementById('partyCodeInput').value.trim();
+      if (code.length !== 6) return alert('Invalid Code');
       try {
         const res = await fetch(`${API_URL}/api/verify-party?code=${code}`);
         const data = await res.json();
-
-        if (data.valid) {
-          window.location.href = `/remote?party=${code}`;
-        } else {
-          showJoinError();
-        }
-      } catch (error) {
-        showJoinError();
-      } finally {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-      }
+        if (data.valid) window.location.href = `/remote?party=${code}`;
+        else alert('❌ Party not found');
+      } catch { alert('❌ Connection error'); }
     }
-
-    function showJoinError() {
-      const err = document.getElementById('joinError');
-      err.style.display = 'block';
-      setTimeout(() => { err.style.display = 'none'; }, 3000);
-    }
-
-    // ==========================================
-    // 4. PWA INSTALL LOGIC
-    // ==========================================
-    let deferredPrompt;
-    const installBtn = document.getElementById('installBtn');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      // Pigilan ang default mini-infobar
-      e.preventDefault();
-      // I-save ang event para magamit sa button
-      deferredPrompt = e;
-      // Ipakita ang Install button
-      installBtn.style.display = 'flex';
-    });
-
-    async function installPWA() {
-      if (!deferredPrompt) return;
-      // Ipakita ang install prompt
-      deferredPrompt.prompt();
-      // Hintayin ang sagot ng user
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        installBtn.style.display = 'none';
-      }
-      deferredPrompt = null;
-    }
-
-    window.addEventListener('appinstalled', () => {
-      installBtn.style.display = 'none';
-      deferredPrompt = null;
-    });
-
-    // Isara ang modal kapag pinindot ang labas
-    document.querySelectorAll('.modal-overlay').forEach(overlay => {
-      overlay.addEventListener('click', (e) => {
-        if (e.target === overlay && overlay.id === 'joinModal') closeJoinModal();
-      });
-    });
-
-    // Pindutin ang Enter sa input
-    document.getElementById('partyCodeInput').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') submitJoin();
-    });
   </script>
 </body>
 </html>
