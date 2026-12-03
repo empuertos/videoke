@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Videoke Remote">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <script src="/config.js?v=5"></script>
+  <script src="/config.js?v=6"></script>
   <style>
     :root { --gold:#ffd700; --red:#ff2e55; --purple:#a855f7; --bg:#0a0512; --card:#16101f; --card2:#1e1630; --border:rgba(255,255,255,0.08); --dim:#8888a0; --green:#4ade80; }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -288,39 +288,15 @@
     <div class="yt-card">
       <div class="label">🎤 RESERVE A SONG</div>
       <div class="mode-tabs">
-        <button class="mode-tab active" data-mode="link" onclick="setMode('link')">
-          <span class="tab-icon">🔗</span> Paste Link
-        </button>
-        <button class="mode-tab" data-mode="search" onclick="setMode('search')">
+        <button class="mode-tab active" data-mode="search" onclick="setMode('search')">
           <span class="tab-icon">🔍</span> Search Song
         </button>
+        <button class="mode-tab" data-mode="link" onclick="setMode('link')">
+          <span class="tab-icon">🔗</span> Paste Link
+        </button>
       </div>
-      <div class="mode-panel active" id="panel-link">
-        <input type="text" id="ytUrl" placeholder="Paste any YouTube link..." inputmode="url" autocomplete="off">
-        <div class="yt-preview" id="ytPreview">
-          <img id="ytThumb" src="" alt="">
-          <div class="info">
-            <div class="title" id="ytTitle">—</div>
-            <div class="author" id="ytAuthor"></div>
-          </div>
-        </div>
-        <button class="primary-btn" onclick="addYouTube()" id="reserveBtn" style="margin-top:10px">➕ Reserve</button>
-        <div class="yt-hint">
-          <div class="icon">💡</div>
-          <div>
-            <b>How to reserve:</b>
-            <ol>
-              <li>Tap <b>▶ Open YouTube App</b></li>
-              <li>Search for the song (e.g. <b>"[Song] karaoke"</b>)</li>
-              <li>Tap <b>Share → Copy link</b></li>
-              <li>Come back here and paste the link</li>
-              <li>Tap <b>➕ Reserve</b></li>
-            </ol>
-          </div>
-        </div>
-        <button class="yt-open-btn" onclick="openYouTubeApp()">▶ Open YouTube App</button>
-      </div>
-      <div class="mode-panel" id="panel-search">
+      
+      <div class="mode-panel active" id="panel-search">
         <div class="search-input-wrap">
           <span class="search-icon">🔍</span>
           <input type="text" id="searchQuery" placeholder="Search or 🎤 speak a song name..." autocomplete="off" autocorrect="off" spellcheck="false">
@@ -348,6 +324,32 @@
           <div class="recommend-title">💡 Try Another Category</div>
           <div class="recommend-chips" id="resultsChips"></div>
         </div>
+      </div>
+
+      <div class="mode-panel" id="panel-link">
+        <input type="text" id="ytUrl" placeholder="Paste any YouTube link..." inputmode="url" autocomplete="off">
+        <div class="yt-preview" id="ytPreview">
+          <img id="ytThumb" src="" alt="">
+          <div class="info">
+            <div class="title" id="ytTitle">—</div>
+            <div class="author" id="ytAuthor"></div>
+          </div>
+        </div>
+        <button class="primary-btn" onclick="addYouTube()" id="reserveBtn" style="margin-top:10px">➕ Reserve</button>
+        <div class="yt-hint">
+          <div class="icon">💡</div>
+          <div>
+            <b>How to reserve:</b>
+            <ol>
+              <li>Tap <b>▶ Open YouTube App</b></li>
+              <li>Search for the song (e.g. <b>"[Song] karaoke"</b>)</li>
+              <li>Tap <b>Share → Copy link</b></li>
+              <li>Come back here and paste the link</li>
+              <li>Tap <b>➕ Reserve</b></li>
+            </ol>
+          </div>
+        </div>
+        <button class="yt-open-btn" onclick="openYouTubeApp()">▶ Open YouTube App</button>
       </div>
     </div>
 
@@ -504,7 +506,6 @@
       });
     }
 
-    // ✅ Solid Fallback sa Render
     const BACKEND_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'https://videoke.onrender.com';
     const API = BACKEND_URL;
 
@@ -789,7 +790,6 @@
 
       if (!socket.connected) socket.connect();
       
-      // ✅ BACKEND FIX: registerGuest
       socket.emit('registerGuest', { partyCode: code });
     }
 
@@ -868,7 +868,6 @@
       document.getElementById('statusText').textContent = 'Disconnected';
     });
 
-    // ✅ BACKEND FIX: Mapping guestRejected & state to old logic
     socket.on('guestRejected', () => {
       isJoining = false;
       partyVerified = false;
@@ -881,7 +880,6 @@
 
     socket.on('state', (s) => {
       if (!partyVerified && isJoining) {
-        // First state received upon joining
         isJoining = false;
         partyCode = document.getElementById('partyCodeInput').value.trim().toUpperCase() || partyCode;
         partyVerified = true;
@@ -963,7 +961,7 @@
         if (!myName) return false;
         const sl = singer.toLowerCase().trim();
         if (sl === myName) return true;
-        if (sl.includes(myName)) return true; // Handle duet parts
+        if (sl.includes(myName)) return true; 
         return false;
       }
 
@@ -1223,7 +1221,8 @@
     }
 
     // --- SEARCH LOGIC ---
-    let currentMode = 'link';
+    // ✅ DEFAULT: Search ang unang bukas
+    let currentMode = 'search'; 
     let currentFilter = 'karaoke';
     let currentQuery = '';
     let currentItems = [];
@@ -1309,7 +1308,6 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         
-        // ✅ BACKEND FIX: handle 'results' instead of 'items'
         renderRecommendChips(data.chips || []);
         renderRecommendItems(data.results || data.items || []);
         recommendLoaded = true;
@@ -1375,9 +1373,8 @@
         const data = await r.json();
         if (myReq !== searchRequestId) return;
         
-        // ✅ BACKEND FIX: handle 'results' instead of 'items'
         currentItems = data.results || data.items || [];
-        hasMoreResults = false; // Piped returns max 20-30, so no pagination for now
+        hasMoreResults = false; 
         
         if (currentItems.length) pushRecentSearch(q);
         renderSearchResults(currentItems, q);
@@ -1509,8 +1506,6 @@
     function addSongFromSearch(videoId, title, part, btn) {
       const singer = getSingerName();
       const displaySinger = part ? `${singer} (${part === 'boy' ? '👦 Boy' : '👧 Girl'})` : singer;
-      
-      // ✅ BACKEND FIX: include duetPart
       socket.emit('addSong', { videoId, title, singer: displaySinger, duetPart: part });
       
       if (navigator.vibrate) navigator.vibrate(20);
@@ -1642,7 +1637,7 @@
         const r = await fetch(API + '/api/favorites?party=' + encodeURIComponent(partyCode));
         if (!r.ok) return;
         const data = await r.json();
-        favorites = data.favorites || []; // ✅ BACKEND FIX: handle { favorites: [...] }
+        favorites = data.favorites || []; 
         renderFavorites();
       } catch {}
     }
@@ -1768,7 +1763,7 @@
         const r = await fetch(API + '/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ partyCode: partyCode, password: pw }), // ✅ BACKEND FIX
+          body: JSON.stringify({ partyCode: partyCode, password: pw }),
         });
         if (!r.ok) throw new Error(r.status === 401 ? 'Wrong password' : 'Server error ' + r.status);
         const { token } = await r.json();
@@ -1872,6 +1867,11 @@
     });
 
     document.getElementById('remoteYear').textContent = new Date().getFullYear();
+
+    // ✅ FIX: Initialize Recommendation Mode on Load
+    if (currentMode === 'search') {
+      showRecommendMode();
+    }
   </script>
 </body>
 </html>
