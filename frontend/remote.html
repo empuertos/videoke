@@ -2,666 +2,1876 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#0a0512">
-  <title>VIDEoke YT — Remote</title>
+  <title>Videoke Remote</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Videoke Remote">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <script src="/config.js?v=5"></script>
   <style>
-    :root { --gold:#ffd700; --red:#ff2e55; --green:#4ade80; --bg:#0a0512; --card:#16101f; --card2:#1e1630; --dim:#8888a0; --border:rgba(255,255,255,0.08); }
+    :root { --gold:#ffd700; --red:#ff2e55; --purple:#a855f7; --bg:#0a0512; --card:#16101f; --card2:#1e1630; --border:rgba(255,255,255,0.08); --dim:#8888a0; --green:#4ade80; }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-    body { background:var(--bg); color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; min-height:100vh; padding-bottom:100px; line-height:1.6; }
+    body { background:var(--bg); color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif; min-height:100vh; min-height:100dvh; padding-bottom:max(40px,env(safe-area-inset-bottom)); overscroll-behavior:none; -webkit-text-size-adjust:100%; }
 
-    /* HEADER */
-    .header { position:sticky; top:0; z-index:100; padding:14px 18px; padding-top:max(14px,env(safe-area-inset-top)); background:rgba(10,5,18,0.94); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
-    .logo { font-size:22px; font-weight:900; background:linear-gradient(135deg,var(--gold),var(--red)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
-    .conn-status { display:flex; align-items:center; gap:6px; font-size:12px; margin-left:auto; }
-    .conn-dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); transition:all 0.3s; }
-    .conn-dot.connecting { background:#f59e0b; box-shadow:0 0 6px #f59e0b; animation:pulse 1.5s infinite; }
-    .conn-dot.offline { background:var(--red); box-shadow:0 0 6px var(--red); }
-    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
-    .party-code { background:var(--card); border:1px solid var(--gold); color:var(--gold); padding:6px 12px; border-radius:8px; font-size:14px; font-weight:800; font-family:ui-monospace,monospace; display:flex; align-items:center; gap:6px; cursor:pointer; }
-    .help-btn { background:var(--gold); color:#000; border:none; padding:8px 16px; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer; text-decoration:none; }
+    .header { position:sticky;top:0;z-index:100;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top));background:rgba(10,5,18,0.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center; }
+    .header h1 { font-size:20px;font-weight:800;background:linear-gradient(135deg,#ffd700,#ff8a00);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent; }
+    .header .status { font-size:11px;color:var(--dim);display:flex;align-items:center;gap:6px;margin-top:2px; }
+    .dot { width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green); }
+    .dot.offline { background:var(--red);box-shadow:0 0 10px var(--red); }
 
-    .container { max-width:600px; margin:0 auto; padding:20px 16px; }
-    .tab-content { display:none; animation:fadeIn 0.3s; }
-    .tab-content.active { display:block; }
-    @keyframes fadeIn { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+    .header-actions { display:flex; gap:8px; align-items: center; }
 
-    /* NAME INPUT */
-    .name-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:16px; }
-    .name-label { font-size:12px; font-weight:700; color:var(--gold); margin-bottom:6px; display:block; }
-    .name-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:15px; outline:none; }
-    .name-input:focus { border-color:var(--gold); }
+    .help-btn-header { background:linear-gradient(135deg, #3b82f6, #2563eb); color:#fff; padding:0 12px; height:38px; border-radius:10px; font-size:13px; font-weight:800; text-decoration:none; display:flex; align-items:center; gap:4px; box-shadow:0 2px 10px rgba(59,130,246,0.3); transition: transform 0.15s; }
+    .help-btn-header:active { transform: scale(0.95); }
+    .icon-btn { background:var(--card);border:1px solid var(--border);color:#fff;width:38px;height:38px;border-radius:10px;font-size:16px;cursor:pointer;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;text-decoration:none; }
 
-    /* SEARCH/PASTE */
-    .input-group { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
-    .btn-row { display:flex; gap:10px; margin-bottom:12px; }
-    .btn-tab { flex:1; padding:10px; background:var(--card2); border:1px solid var(--border); color:#ccc; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; transition:all 0.15s; }
-    .btn-tab.active { background:var(--red); border-color:var(--red); color:#fff; }
-    .input-wrap { position:relative; }
-    .text-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:12px 44px 12px 14px; border-radius:8px; font-size:15px; outline:none; }
-    .text-input:focus { border-color:var(--gold); }
-    .mic-btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:34px; height:34px; background:var(--card2); border:none; border-radius:50%; color:var(--gold); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-    .primary-btn { width:100%; background:linear-gradient(135deg,var(--green),#22c55e); border:none; border-radius:8px; color:#fff; padding:12px; font-size:15px; font-weight:700; cursor:pointer; margin-top:10px; }
-    .primary-btn:hover { opacity:0.9; }
+    #headerPartyCode { font-family:monospace; color:var(--gold); font-weight:bold; margin-left:6px; display:none; cursor:pointer; background:rgba(255,215,0,0.1); padding:2px 6px; border-radius:6px; border:1px solid rgba(255,215,0,0.3); }
+    #headerPartyCode:active { background:rgba(255,215,0,0.2); }
 
-    /* POPULAR SONGS & SEARCH RESULTS */
-    .popular-section { margin-bottom:24px; }
-    .section-title { font-size:12px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
-    .popular-list { display:flex; flex-direction:column; gap:8px; }
-    .popular-item { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:all 0.15s; }
-    .popular-item:hover, .popular-item:active { border-color:var(--gold); background:rgba(255,215,0,0.05); }
-    .popular-info { flex:1; overflow:hidden; margin-right:10px; }
-    .popular-name { font-size:14px; font-weight:700; color:#fff; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .popular-artist { font-size:11px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .action-btns { display:flex; gap:6px; flex-shrink:0; }
-    .btn-fav { background:transparent; border:1px solid var(--gold); color:var(--gold); border-radius:6px; padding:6px 10px; font-size:14px; cursor:pointer; }
-    .popular-add { background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:14px; font-weight:800; cursor:pointer; }
+    .container { padding:18px; max-width:560px; margin:0 auto; }
+    #singerInputGroup { margin-bottom:14px; transition:all 0.25s; }
+    .input-group.collapsed { display:none; }
+    .input-group label { display:block;font-size:11px;font-weight:600;color:var(--dim);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase; }
+    input[type=text], input[type=password] { width:100%;padding:13px 16px;font-size:16px;background:var(--card);color:#fff;border:1.5px solid var(--border);border-radius:12px;font-family:inherit;-webkit-appearance:none; }
+    input:focus { outline:none;border-color:var(--red);background:var(--card2); }
+    #singerPill { display:none; align-items:center; gap:8px; padding:8px 14px; background:linear-gradient(135deg,rgba(255,215,0,0.1),rgba(255,46,85,0.05)); border:1.5px solid rgba(255,215,0,0.3); border-radius:24px; width:fit-content; max-width:100%; cursor:pointer; -webkit-appearance:none; font-family:inherit; color:#fff; transition:all 0.15s; margin-bottom:12px; }
+    #singerPill:active { transform:scale(0.97); background:rgba(255,215,0,0.18); }
+    #singerPill.show { display:inline-flex; }
+    #singerPill .icon { font-size:14px; }
+    #singerPill .name { font-size:13px; font-weight:700; color:var(--gold); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px; }
+    #singerPill .edit { font-size:12px; opacity:0.7; margin-left:4px; }
+    #guestHint { display:none; font-size:11px; color:var(--dim); margin-top:6px; letter-spacing:0.3px; line-height: 1.4; }
+    #guestHint.show { display:block; }
 
-    /* NOW SINGING */
-    .now-singing { background:linear-gradient(135deg,rgba(255,46,85,0.1),rgba(255,215,0,0.05)); border:1px solid rgba(255,215,0,0.25); border-radius:12px; padding:16px; margin-bottom:20px; }
-    .now-label { font-size:11px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
-    .now-empty { color:var(--dim); font-style:italic; }
+    #installBtnRemote { display: none; width: 100%; padding: 12px; margin-bottom: 16px; background: linear-gradient(135deg, var(--purple), #7e22ce); border: none; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 800; text-align: center; cursor: pointer; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3); transition: transform 0.15s; -webkit-appearance: none; }
+    #installBtnRemote:active { transform: scale(0.98); }
 
-    /* QUEUE */
-    .queue-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-    .queue-title { font-size:13px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:1px; }
-    .queue-count { background:var(--red); color:#fff; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; }
-    .queue-list { display:flex; flex-direction:column; gap:8px; }
-    .queue-item { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 14px; display:flex; align-items:center; gap:10px; }
-    .queue-pos { background:var(--gold); color:#000; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; flex-shrink:0; }
-    .queue-info { flex:1; min-width:0; }
-    .queue-singer { font-size:13px; font-weight:700; color:#fff; }
-    .queue-song { font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .queue-empty { text-align:center; padding:30px; color:var(--dim); font-size:13px; }
-    
-    /* ADMIN QUEUE CONTROLS */
-    .q-action { background:none; border:none; font-size:16px; cursor:pointer; color:#fff; opacity:0.6; padding:4px; }
-    .q-action:hover { opacity:1; color:var(--gold); }
+    .inline-help-link { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; text-align:center; margin-top:8px; margin-bottom:16px; font-size:12px; color:#a0b0c0; text-decoration:none; background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.2); padding:10px; border-radius:10px; font-weight:600; transition: all 0.2s; }
+    .inline-help-link:active { background:rgba(59,130,246,0.2); color:#fff; }
 
-    /* CONTROLS */
-    .controls-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:24px; }
-    .control-btn { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 8px; color:#666; font-size:11px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; opacity:0.5; pointer-events:none; }
-    .control-btn.unlocked { color:#fff; border-color:var(--gold); opacity:1; pointer-events:auto; cursor:pointer; }
-    .control-btn span:first-child { font-size:20px; }
-
-    /* BOTTOM NAV */
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); display:flex; padding:8px 0; padding-bottom:max(8px,env(safe-area-inset-bottom)); z-index:90; }
-    .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--dim); font-size:10px; font-weight:700; cursor:pointer; transition:0.2s; }
-    .nav-item.active { color:var(--gold); transform:translateY(-2px); }
-    .nav-icon { font-size:20px; }
-
-    /* ADMIN PANEL */
-    .admin-panel { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; }
-    .admin-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:10px; outline:none; }
-    .admin-input:focus { border-color:var(--gold); }
-    .admin-btn { background:var(--gold); color:#000; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; width:100%; }
-
-    /* TOAST & MODAL */
-    .toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:rgba(0,0,0,0.9); color:#fff; padding:12px 20px; border-radius:8px; font-size:14px; z-index:200; opacity:0; transition:all 0.3s; max-width:90%; text-align:center; pointer-events:none; }
-    .toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
-
-    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:300; padding:20px; backdrop-filter:blur(4px); }
-    .modal-overlay.hidden { display:none; }
-    .modal-content { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; max-width:360px; width:100%; text-align:center; }
-    .modal-title { font-size:16px; font-weight:800; color:var(--gold); margin-bottom:12px; }
-    .modal-input { width:100%; background:var(--bg); border:1px solid var(--border); color:#fff; padding:12px; border-radius:8px; font-size:16px; text-align:center; letter-spacing:4px; font-weight:700; margin-bottom:16px; outline:none; text-transform:uppercase; }
-    .modal-input:focus { border-color:var(--gold); }
-    .modal-buttons { display:flex; gap:10px; }
-    .modal-btn { flex:1; padding:10px; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; border:none; }
-    .modal-btn.cancel { background:var(--card2); color:#ccc; border:1px solid var(--border); }
-    .modal-btn.confirm { background:var(--gold); color:#000; }
-
-    .change-party-btn { display:block; width:100%; background:transparent; border:1px solid var(--red); color:var(--red); border-radius:8px; padding:10px; font-size:13px; font-weight:700; cursor:pointer; text-align:center; margin-top:16px; }
-    .hidden { display:none !important; }
+    .yt-card { background:linear-gradient(135deg,#2a0a1a,#1a0010);border:1px solid rgba(255,46,85,0.2);border-radius:16px;padding:18px;margin-bottom:16px;position:relative;overflow:hidden; }
+    .yt-card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ff2e55,#ff0044); }
+    .yt-card .label { font-size:11px;font-weight:700;letter-spacing:3px;color:#ff6b6b;margin-bottom:12px; }
+    .yt-card input { background:rgba(0,0,0,0.4);border:1.5px solid rgba(255,46,85,0.2);margin-bottom:10px; }
+    .yt-card input:focus { border-color:#ff2e55; }
+    .yt-card .primary-btn { width:100%;padding:14px;background:linear-gradient(135deg,#ff2e55,#ff0044);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;-webkit-appearance:none; }
+    .yt-card .primary-btn:disabled { opacity:0.5; cursor:not-allowed; }
+    .mode-tabs { display:flex; gap:4px; margin-bottom:14px; background:rgba(0,0,0,0.35); padding:4px; border-radius:12px; border:1px solid rgba(255,255,255,0.06); }
+    .mode-tab { flex:1; padding:11px 8px; background:transparent; border:none; color:var(--dim); font-size:12px; font-weight:700; border-radius:9px; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.2s; -webkit-appearance:none; }
+    .mode-tab.active { background:linear-gradient(135deg,#ff2e55,#ff0044);color:#fff;box-shadow:0 4px 15px rgba(255,46,85,0.35); }
+    .mode-panel { display:none; }
+    .mode-panel.active { display:block; }
+    .search-input-wrap { position:relative; margin-bottom:10px; }
+    .search-input-wrap input { width:100%; padding:13px 92px 13px 42px; background:rgba(0,0,0,0.4); color:#fff; border:1.5px solid rgba(255,46,85,0.2); border-radius:12px; font-size:15px; font-family:inherit; }
+    .search-input-wrap input:focus { outline:none; border-color:#ff2e55; }
+    .search-input-wrap .search-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:16px; pointer-events:none; opacity:0.7; }
+    .search-input-wrap .search-clear { position:absolute; right:48px; top:50%; transform:translateY(-50%); background:transparent; border:none; color:var(--dim); font-size:16px; width:30px; height:30px; border-radius:50%; cursor:pointer; display:none; align-items:center; justify-content:center; }
+    .search-input-wrap .search-spinner { position:absolute; right:48px; top:50%; transform:translateY(-50%); width:16px; height:16px; border:2px solid rgba(255,46,85,0.3); border-top-color:#ff2e55; border-radius:50%; animation:spin 0.8s linear infinite; display:none; }
+    @keyframes spin { to { transform:translateY(-50%) rotate(360deg); } }
+    .search-input-wrap .search-spinner.hidden { display:none !important; }
+    .search-mic { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,rgba(255,46,85,0.12),rgba(255,215,0,0.08)); border:1.5px solid rgba(255,46,85,0.4); color:#fff; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center; -webkit-appearance:none; transition:all 0.2s; z-index:2; padding:0; line-height:1; }
+    .search-mic:active { transform:translateY(-50%) scale(0.9); }
+    .search-mic.recording { background:linear-gradient(135deg,#ff2e55,#ff0044); border-color:#ff2e55; animation:micPulse 1.2s ease-in-out infinite; }
+    @keyframes micPulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,46,85,0.7); } 50% { box-shadow:0 0 0 10px rgba(255,46,85,0); } }
+    .search-mic.recording ~ .search-clear { display:none !important; }
+    .search-filters { display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+    .search-filters.hidden { display:none; }
+    .search-filters::-webkit-scrollbar { display:none; }
+    .filter-chip { flex-shrink:0; padding:7px 12px; background:rgba(255,255,255,0.05); color:var(--dim); border:1px solid rgba(255,255,255,0.08); border-radius:20px; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; transition:all 0.2s; -webkit-appearance:none; }
+    .filter-chip.active { background:rgba(255,215,0,0.15); color:var(--gold); border-color:rgba(255,215,0,0.5); }
+    .search-results { display:flex; flex-direction:column; gap:8px; }
+    .search-results.hidden { display:none; }
+    .sr-card { display:flex; align-items:center; gap:10px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.06); border-radius:12px; }
+    .sr-card:active { background:rgba(255,255,255,0.06); }
+    .sr-thumb-wrap { position:relative; flex-shrink:0; }
+    .sr-thumb { width:88px; height:56px; border-radius:8px; object-fit:cover; background:#000; display:block; }
+    .sr-duration { position:absolute; bottom:3px; right:3px; background:rgba(0,0,0,0.85); color:#fff; font-size:9px; font-weight:700; padding:1px 5px; border-radius:3px; }
+    .sr-duet-badge { position:absolute; top:3px; left:3px; background:linear-gradient(135deg,#ff2e55,#ff0044); color:#fff; font-size:8px; font-weight:800; padding:2px 6px; border-radius:4px; letter-spacing:0.5px; box-shadow:0 2px 8px rgba(255,46,85,0.5); pointer-events:none; }
+    .sr-info { flex:1; min-width:0; }
+    .sr-title { font-size:12px; font-weight:700; line-height:1.35; color:#fff; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:3px; }
+    .sr-meta { font-size:10px; color:var(--dim); line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .sr-add-btn { flex-shrink:0; min-width:86px; height:36px; padding:0 14px; border-radius:18px; background:linear-gradient(135deg,#ff2e55,#ff0044); color:#fff; border:none; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:4px; font-family:inherit; box-shadow:0 3px 10px rgba(255,46,85,0.4); -webkit-appearance:none; letter-spacing:0.3px; white-space:nowrap; }
+    .sr-add-btn:active { transform:scale(0.94); }
+    .sr-add-btn:disabled { opacity:0.5; transform:none; }
+    .sr-skeleton { display:flex; align-items:center; gap:10px; padding:8px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.06); border-radius:12px; }
+    .sk-thumb { width:88px; height:56px; border-radius:8px; background:linear-gradient(90deg,#1a1a2e,#2a2a3e,#1a1a2e); background-size:200% 100%; animation:shimmer 1.2s infinite; flex-shrink:0; }
+    .sk-info { flex:1; display:flex; flex-direction:column; gap:6px; }
+    .sk-line { height:10px; border-radius:4px; background:linear-gradient(90deg,#1a1a2e,#2a2a3e,#1a1a2e); background-size:200% 100%; animation:shimmer 1.2s infinite; }
+    .sk-line.w1 { width:85%; } .sk-line.w2 { width:55%; }
+    @keyframes shimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+    .sr-msg { text-align:center; padding:26px 14px; font-size:12px; color:var(--dim); line-height:1.6; }
+    .sr-msg .emoji { font-size:34px; display:block; margin-bottom:8px; }
+    .sr-msg .retry-btn { margin-top:10px; padding:8px 16px; background:rgba(255,46,85,0.15); color:#ff6b6b; border:1px solid rgba(255,46,85,0.35); border-radius:8px; font-size:11px; font-weight:700; cursor:pointer; font-family:inherit; -webkit-appearance:none; }
+    .recommend-title { font-size:11px; font-weight:800; color:var(--gold); letter-spacing:1.5px; text-transform:uppercase; margin:16px 0 10px; display:flex; align-items:center; gap:6px; }
+    .recommend-title:first-child { margin-top:0; }
+    .recommend-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+    .rec-chip { padding:9px 14px; background:linear-gradient(135deg,rgba(255,46,85,0.1),rgba(255,215,0,0.05)); border:1px solid rgba(255,215,0,0.25); color:#fff; border-radius:20px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:6px; transition:all 0.15s; -webkit-appearance:none; }
+    .rec-chip:active { transform:scale(0.95); background:rgba(255,215,0,0.2); border-color:var(--gold); }
+    .load-more-btn { width:100%; padding:14px; margin-top:10px; background:rgba(255,215,0,0.08); border:1.5px solid rgba(255,215,0,0.4); color:var(--gold); border-radius:12px; font-size:13px; font-weight:800; cursor:pointer; font-family:inherit; letter-spacing:0.5px; display:none; -webkit-appearance:none; transition:all 0.15s; }
+    .load-more-btn.show { display:flex; align-items:center; justify-content:center; gap:8px; }
+    .load-more-btn:active { background:rgba(255,215,0,0.15); transform:scale(0.98); }
+    .load-more-btn:disabled { opacity:0.5; cursor:not-allowed; }
+    #resultsFooter { display:none; margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08); }
+    #resultsFooter.show { display:block; }
+    #recommendSection { display:none; }
+    #recommendSection.show { display:block; }
+    .yt-preview { background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.08); border-radius:12px;padding:10px;margin-top:10px; display:none;gap:10px;align-items:center; }
+    .yt-preview.show { display:flex; }
+    .yt-preview img { width:80px;height:60px;border-radius:8px; object-fit:cover;flex-shrink:0;background:#000; }
+    .yt-preview .info { flex:1;min-width:0; }
+    .yt-preview .title { font-size:13px;font-weight:600;line-height:1.3; overflow:hidden;display:-webkit-box; -webkit-line-clamp:2;-webkit-box-orient:vertical; }
+    .yt-preview .author { font-size:11px;color:var(--dim);margin-top:2px; }
+    .yt-hint { display:flex;gap:10px;padding:12px; background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.2); border-radius:10px;font-size:11px;line-height:1.6; color:#a0b0c0;margin-top:12px; }
+    .yt-hint .icon { font-size:18px;flex-shrink:0; }
+    .yt-hint ol { padding-left:20px;margin:6px 0 0 0;line-height:1.8; }
+    .yt-hint b { color:#fff; }
+    .yt-open-btn { width:100%;padding:14px;margin-top:12px; background:linear-gradient(135deg,#ff0000,#cc0000); color:#fff;border:none;border-radius:12px; font-size:15px;font-weight:700;cursor:pointer;font-family:inherit; display:flex;align-items:center;justify-content:center;gap:8px; -webkit-appearance:none; }
+    .yt-open-btn:active { transform:scale(0.98); }
+    .now-card { background:linear-gradient(135deg,#2a0a4a,#1a0033); border:1px solid rgba(255,215,0,0.2); border-radius:16px;padding:16px;margin-bottom:16px; position:relative;overflow:hidden; }
+    .now-card::before { content:'';position:absolute; top:0;left:0;right:0;height:3px; background:linear-gradient(90deg,var(--gold),var(--red)); }
+    .now-card .label { font-size:10px;font-weight:700; letter-spacing:3px;color:var(--gold);margin-bottom:6px; }
+    .now-card .singer { font-size:20px;font-weight:800;margin-bottom:3px; }
+    .now-card .song { font-size:13px;color:#c0c0d0; }
+    .now-card .empty { color:var(--dim);font-style:italic;font-size:13px; }
+    .controls { display:grid;grid-template-columns:repeat(4,1fr); gap:8px;margin-bottom:14px; }
+    .ctrl-btn { padding:12px 6px;background:var(--card); border:1px solid var(--border);border-radius:12px; color:#fff;font-size:20px;cursor:pointer; font-family:inherit;display:flex;flex-direction:column; align-items:center;gap:3px;position:relative; transition:opacity 0.2s, background 0.2s; -webkit-appearance:none; }
+    .ctrl-btn:active { transform:scale(0.95); background:var(--card2);border-color:var(--red); }
+    .ctrl-btn .lbl { font-size:9px;letter-spacing:1px; color:var(--dim);text-transform:uppercase;font-weight:600; }
+    .ctrl-btn.locked { opacity:0.5; cursor:not-allowed; }
+    .ctrl-btn.locked::after { content:'🔒'; position:absolute; top:4px;right:6px; font-size:11px; opacity:0.9; }
+    .ctrl-btn.locked:active { transform:none; background:var(--card); border-color:var(--border); }
+    .volume-row { display:flex;align-items:center;gap:10px; padding:12px 14px;background:var(--card); border:1px solid var(--border);border-radius:12px; margin-bottom:16px;position:relative;transition:opacity 0.2s; }
+    .volume-row.locked { opacity:0.5; }
+    .volume-row.locked::after { content:'🔒'; position:absolute; top:50%;right:12px; transform:translateY(-50%); font-size:14px; pointer-events:none; }
+    .volume-row input[type=range] { flex:1; -webkit-appearance:none;height:4px; background:rgba(255,255,255,0.1);border-radius:2px; outline:none;margin-right:20px; }
+    .volume-row input[type=range]::-webkit-slider-thumb { -webkit-appearance:none;width:20px;height:20px; background:var(--gold);border-radius:50%;cursor:pointer; box-shadow:0 0 15px rgba(255,215,0,0.6); }
+    .volume-row input[type=range]::-moz-range-thumb { width:20px;height:20px;background:var(--gold); border-radius:50%;cursor:pointer;border:none; }
+    .volume-row.locked input[type=range] { pointer-events:none; }
+    #lockBanner { display:none; align-items:center; gap:10px; padding:10px 14px; margin-bottom:12px; background:rgba(255,215,0,0.1); border:1px solid rgba(255,215,0,0.35); border-radius:10px; font-size:12px; color:#ffd700; }
+    #lockBanner.show { display:flex; }
+    #lockBanner .icon { font-size:16px; }
+    #lockBanner button { margin-left:auto; padding:6px 12px; background:var(--gold); color:#000; border:none; border-radius:8px; font-weight:700; font-size:11px; cursor:pointer; font-family:inherit; -webkit-appearance:none; }
+    .singer-stats { display:none;gap:12px;padding:12px 16px; background:linear-gradient(135deg,rgba(255,215,0,0.08),rgba(255,46,85,0.05)); border:1px solid rgba(255,215,0,0.2); border-radius:12px;margin-bottom:14px; justify-content:space-around; }
+    .stat-item { display:flex;flex-direction:column;align-items:center;gap:2px; }
+    .stat-icon { font-size:16px; }
+    .stat-value { font-size:18px;font-weight:900;color:var(--gold);line-height:1; }
+    .stat-label { font-size:9px;color:var(--dim); text-transform:uppercase;letter-spacing:1px; }
+    .tab-nav { display:flex;gap:3px;margin-bottom:14px; background:var(--card);padding:4px;border-radius:12px; position:sticky;top:calc(72px + env(safe-area-inset-top, 0px)); z-index:90;overflow-x:auto; }
+    .tab-btn { flex:1;min-width:60px;padding:9px 6px; background:transparent;border:none;color:var(--dim); font-size:11px;font-weight:700;border-radius:8px; cursor:pointer;font-family:inherit;display:flex; align-items:center;justify-content:center;gap:4px; -webkit-appearance:none; }
+    .tab-btn.active { background:linear-gradient(135deg,#ff2e55,#ff0044); color:#fff;box-shadow:0 4px 15px rgba(255,46,85,0.4); }
+    .tab-badge { background:rgba(255,255,255,0.2); border-radius:10px;padding:1px 5px;font-size:9px; }
+    .section-header { display:flex;justify-content:space-between; align-items:center;margin-bottom:10px; padding-bottom:8px;border-bottom:1px solid var(--border); }
+    .section-header h2 { font-size:12px;font-weight:700; letter-spacing:1px;text-transform:uppercase; }
+    .section-header .badge { background:var(--red);color:#fff; font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px; }
+    .refresh-btn { background:transparent;border:1px solid var(--border); color:#fff;padding:5px 10px;border-radius:8px; cursor:pointer;font-size:12px; -webkit-appearance:none; }
+    .queue-list { display:flex;flex-direction:column;gap:7px; }
+    .queue-item { display:flex;align-items:center;gap:10px; padding:11px 12px;background:var(--card); border:1px solid var(--border); border-left:3px solid var(--gold);border-radius:10px; }
+    .queue-item.is-me { background:linear-gradient(135deg,rgba(74,222,128,0.15),rgba(74,222,128,0.05)); border-left-color:var(--green); box-shadow:0 0 20px rgba(74,222,128,0.15); }
+    .queue-item.is-me .pos { background:var(--green);color:#000; }
+    .queue-item .pos { background:var(--gold);color:#000; font-size:12px;font-weight:800;width:26px;height:26px; border-radius:50%;display:flex;align-items:center; justify-content:center;flex-shrink:0; }
+    .queue-item .info { flex:1;min-width:0; }
+    .queue-item .singer { font-size:14px;font-weight:700; overflow:hidden;text-overflow:ellipsis;white-space:nowrap; display:flex;align-items:center; }
+    .queue-item .song { font-size:11px;color:var(--dim); margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .queue-item .wait-time { font-size:10px;color:var(--gold); margin-top:3px;font-weight:600;letter-spacing:0.5px; }
+    .queue-item.is-me .wait-time { color:var(--green); }
+    .me-badge { display:inline-block;font-size:9px; font-weight:800;background:var(--green);color:#000; padding:2px 7px;border-radius:4px;margin-right:6px;letter-spacing:1px; }
+    .queue-item .actions { display:flex;gap:3px; }
+    .queue-item .actions button { background:transparent; border:none;color:var(--dim);font-size:16px; padding:5px 7px;cursor:pointer;border-radius:6px; -webkit-appearance:none; }
+    .queue-item .actions button.q-act.locked { opacity:0.35; cursor:not-allowed; }
+    .empty-state { text-align:center;padding:24px 12px; color:var(--dim);font-size:12px;font-style:italic; }
+    .song-list { display:flex;flex-direction:column;gap:7px; }
+    .song-item { display:flex;align-items:center;gap:10px; padding:10px;background:var(--card); border:1px solid var(--border);border-left:3px solid transparent; border-radius:10px;cursor:pointer;width:100%; color:#fff;font-family:inherit;text-align:left; -webkit-appearance:none; }
+    .song-item:active { background:var(--card2);border-left-color:var(--red); }
+    .song-item img { width:60px;height:45px;border-radius:6px; object-fit:cover;flex-shrink:0;background:#000; }
+    .song-item .info { flex:1;min-width:0; }
+    .song-item .song-title { font-size:13px;font-weight:600; line-height:1.3;overflow:hidden;display:-webkit-box; -webkit-line-clamp:2;-webkit-box-orient:vertical; }
+    .song-item .song-author { font-size:11px;color:var(--dim); margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .song-item .fav-btn { background:transparent;border:none; color:var(--dim);font-size:18px;padding:4px 8px;cursor:pointer; -webkit-appearance:none; }
+    .song-item .fav-btn.on { color:var(--gold); }
+    .song-item .plus { font-size:20px;color:var(--red); font-weight:300;width:28px;text-align:center; }
+    .history-item { display:flex;align-items:center;gap:10px; padding:10px 12px;background:var(--card); border:1px solid var(--border);border-radius:10px; }
+    .history-item .icon-badge { min-width:44px;height:44px; border-radius:10px;display:flex;align-items:center; justify-content:center;font-size:20px; background:linear-gradient(135deg,#ffd700,#ff8a00);color:#000; }
+    .history-item .info { flex:1;min-width:0; }
+    .history-item .singer { font-size:14px;font-weight:700; overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .history-item .song { font-size:11px;color:var(--dim); margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .history-item .time { font-size:10px;color:#555;margin-top:3px; }
+    #toast { position:fixed; bottom:calc(30px + env(safe-area-inset-bottom, 0px)); left:50%; transform:translateX(-50%) translateY(100px); padding:13px 22px;background:rgba(0,0,0,0.9); border:1px solid var(--gold);color:#fff; border-radius:30px;font-size:13px;font-weight:600; z-index:10000;opacity:0;transition:all 0.3s; pointer-events:none; -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); max-width:90vw; text-align:center; }
+    #toast.show { opacity:1;transform:translateX(-50%) translateY(0); }
+    #toast.error { border-color:var(--red); }
+    #toast.success { border-color:var(--green); }
+    .modal-bg { position:fixed;inset:0;background:rgba(0,0,0,0.85); z-index:1000;display:none;align-items:center; justify-content:center;padding:20px; }
+    .modal-bg.show { display:flex; }
+    .modal { background:var(--card);border:1px solid var(--border); border-radius:16px;padding:22px;max-width:440px;width:100%; max-height:85vh;overflow-y:auto; }
+    .modal h3 { margin-bottom:14px;font-size:16px; }
+    .modal input { width:100%;padding:12px; background:var(--card2);color:#fff; border:1px solid var(--border);border-radius:10px; font-size:15px;margin-bottom:12px;font-family:inherit; }
+    .modal .row { display:flex;gap:8px;margin-top:12px; }
+    .modal button { flex:1;padding:12px;border:none; border-radius:10px;font-weight:700;cursor:pointer; font-family:inherit;font-size:14px; -webkit-appearance:none; }
+    .modal .primary { background:var(--red);color:#fff; }
+    .modal .secondary { background:var(--card2);color:#fff; border:1px solid var(--border); }
+    .info-box { padding:14px;background:rgba(96,165,250,0.08); border:1px solid rgba(96,165,250,0.2); border-radius:12px;margin-bottom:16px;display:flex; gap:10px;font-size:12px;line-height:1.5;color:#a0b0c0; }
+    .info-box .icon { font-size:20px;flex-shrink:0; }
+    #shareSection { display:none; margin-top:24px; padding:24px 20px; background:linear-gradient(180deg, rgba(255,215,0,0.05) 0%, rgba(10,5,18,0) 100%); border:1px solid rgba(255,215,0,0.2); border-radius:20px; text-align:center; }
+    #shareSection.show { display:block; }
+    #shareSection .title { font-size:14px; font-weight:800; color:var(--gold); letter-spacing:1px; margin-bottom:20px; text-transform:uppercase; }
+    #shareSection .qr-container { display:inline-block; padding:12px; background:#fff; border-radius:16px; margin-bottom:16px; box-shadow:0 8px 24px rgba(0,0,0,0.4); }
+    #shareSection #shareQrImg { width:180px; height:180px; display:block; border-radius:8px; }
+    #shareSection .party-code-container { margin-bottom:20px; }
+    #shareSection .code-label { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:4px; }
+    #shareSection .code-value { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:32px; font-weight:900; color:var(--gold); letter-spacing:8px; text-shadow:0 0 15px rgba(255,215,0,0.4); }
+    #shareSection .share-btns { display:flex; gap:10px; justify-content:center; margin-bottom:16px; }
+    #shareSection .share-btns button { flex:1; padding:12px; border:none; border-radius:12px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; color:#fff; display:flex; align-items:center; justify-content:center; gap:6px; transition:transform 0.15s; }
+    #shareSection .share-btns button:active { transform:scale(0.96); }
+    #shareSection .share-btns .copy { background:var(--card2); border:1px solid var(--border); }
+    #shareSection .share-btns .share { background:linear-gradient(135deg,#ff2e55,#ff0044); box-shadow:0 4px 15px rgba(255,46,85,0.3); }
+    #shareSection .host-btn { width:100%; padding:14px; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; font-family:inherit; color:#fff; background:linear-gradient(135deg,#3b82f6,#2563eb); box-shadow:0 4px 15px rgba(59,130,246,0.3); display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; transition:transform 0.15s; }
+    #shareSection .host-btn:active { transform:scale(0.98); }
+    #shareSection .leave-btn { width:100%; padding:14px; border:none; border-radius:12px; font-size:14px; font-weight:800; cursor:pointer; font-family:inherit; color:#fff; background:linear-gradient(135deg,#ef4444,#b91c1c); box-shadow:0 4px 15px rgba(239,68,68,0.3); display:flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; transition:transform 0.15s; }
+    #shareSection .leave-btn:active { transform:scale(0.98); }
+    #shareSection .hint { font-size:11px; color:var(--dim); font-style:italic; }
+    #partyGate { display:none; position:fixed; inset:0; z-index:9000; background:radial-gradient(ellipse at top,#2a0a1a,#0a0512); padding:24px; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow-y:auto; }
+    #partyGate.show { display:flex; }
+    #partyGate .icon { font-size:64px; margin-bottom:16px; }
+    #partyGate h2 { font-size:24px; font-weight:800; margin-bottom:8px; background:linear-gradient(135deg,#ffd700,#ff8a00); -webkit-background-clip:text;background-clip:text; -webkit-text-fill-color:transparent; }
+    #partyGate p { font-size:13px; color:#a0a0b0; max-width:320px; line-height:1.6; margin-bottom:24px; }
+    #partyGate input { width:100%; max-width:280px; padding:16px; font-size:24px; letter-spacing:6px; text-align:center; text-transform:uppercase; font-weight:800; background:var(--card); color:#fff; border:2px solid var(--border); border-radius:14px; margin-bottom:14px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; -webkit-appearance:none; }
+    #partyGate input:focus { outline:none; border-color:var(--gold); }
+    #partyGate button { padding:14px 40px; background:linear-gradient(135deg,#ff2e55,#ff0044); color:#fff; border:none; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; -webkit-appearance:none; }
+    #partyGate .err { color:#ff6b6b; font-size:12px; margin-top:12px; min-height:16px; font-weight:600; }
+    #partyGate .admin-link { margin-top:30px; padding:10px 20px; background:transparent; border:1px solid rgba(255,255,255,0.15); color:#8888a0; border-radius:8px; font-size:12px; cursor:pointer; font-family:inherit; -webkit-appearance:none; }
+    #partyEndedBanner { display:none; position:fixed; top:0; left:0; right:0; z-index:8000; padding:14px 20px; padding-top:max(14px,env(safe-area-inset-top)); background:linear-gradient(135deg,#ff0044,#c41136); color:#fff; text-align:center; box-shadow:0 4px 20px rgba(255,0,68,0.5); }
+    #partyEndedBanner.show { display:block; }
+    #partyEndedBanner h2 { font-size:16px; font-weight:800; }
+    #partyEndedBanner p { font-size:11px; opacity:0.9; margin-top:2px; }
+    body.party-ended { padding-top:70px; }
+    body.party-ended .container { opacity:0.3; pointer-events:none; }
   </style>
 </head>
 <body>
-  <!-- HEADER -->
   <div class="header">
-    <span class="logo">🎤 VIDEoke</span>
-    <div class="conn-status">
-      <span class="conn-dot connecting" id="connDot"></span>
-      <span id="connText" style="display:none;">Not Connected</span>
+    <div>
+      <h1>🎤 VIDEoke <span style="font-size:10px;color:#ff6b6b">YT</span></h1>
+      <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Connected</span>
+        <span id="headerPartyCode" onclick="leaveParty()" title="Change Party Code">• --- ✏️</span>
+      </div>
     </div>
-    <div class="party-code" id="partyCodeDisplay" title="Tap to change party" onclick="changePartyCode()">
-      <span>✏️</span> <span id="partyCodeText">------</span>
+    <div class="header-actions">
+      <a class="help-btn-header" href="/faq">❓ Help</a>
+      <button class="icon-btn" onclick="openAdmin()" title="Admin">⚙️</button>
     </div>
-    <a href="/faq" target="_blank" class="help-btn">❓</a>
   </div>
 
   <div class="container">
-    
-    <!-- TAB 1: RESERVE -->
-    <div id="tab-reserve" class="tab-content active">
-      <!-- SINGER NAME -->
-      <div class="name-section">
-        <label class="name-label">🎤 Your Name (Singer)</label>
-        <input type="text" class="name-input" id="singerName" placeholder="Type your name here..." maxlength="30">
+    <div id="singerInputGroup">
+      <div class="input-group" id="singerFieldWrap">
+        <label class="input-group-label">🎤 Your Name (Singer)</label>
+        <input type="text" id="singer" placeholder="Enter your name (or leave blank for Guest)" maxlength="30" autocomplete="off">
+        <div id="guestHint">💡 No name? No problem! We'll automatically call you "Guest" + a random number.</div>
       </div>
+    </div>
+    <button id="singerPill" onclick="editSingerName()">
+      <span class="icon">🎤</span>
+      <span class="name" id="singerPillName">—</span>
+      <span class="edit">✏️</span>
+    </button>
 
-      <!-- SEARCH / PASTE -->
-      <div class="input-group">
-        <div class="btn-row">
-          <button class="btn-tab active" id="tabSearchBtn" onclick="switchInputTab('search')">🔍 Search Song</button>
-          <button class="btn-tab" id="tabPasteBtn" onclick="switchInputTab('paste')">🔗 Paste Link</button>
-        </div>
+    <button id="installBtnRemote" style="display: none;">📲 Install Videoke Remote</button>
 
-        <div id="searchPane">
-          <div class="input-wrap">
-            <input type="text" class="text-input" id="searchInput" placeholder="Search a song name..." onkeypress="if(event.key==='Enter') doSearch()">
-            <button class="mic-btn" onclick="startVoiceSearch()">🎙️</button>
+    <a href="/faq" class="inline-help-link">
+      <span>❓</span> Need help? How to reserve and use the remote
+    </a>
+
+    <div class="yt-card">
+      <div class="label">🎤 RESERVE A SONG</div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="link" onclick="setMode('link')">
+          <span class="tab-icon">🔗</span> Paste Link
+        </button>
+        <button class="mode-tab" data-mode="search" onclick="setMode('search')">
+          <span class="tab-icon">🔍</span> Search Song
+        </button>
+      </div>
+      <div class="mode-panel active" id="panel-link">
+        <input type="text" id="ytUrl" placeholder="Paste any YouTube link..." inputmode="url" autocomplete="off">
+        <div class="yt-preview" id="ytPreview">
+          <img id="ytThumb" src="" alt="">
+          <div class="info">
+            <div class="title" id="ytTitle">—</div>
+            <div class="author" id="ytAuthor"></div>
           </div>
-          <button class="primary-btn" onclick="doSearch()">🔍 Search</button>
         </div>
-
-        <div id="pastePane" class="hidden">
-          <input type="text" class="text-input" id="linkInput" placeholder="Paste YouTube link here...">
-          <button class="primary-btn" onclick="reserveLink()">➕ Reserve Song</button>
+        <button class="primary-btn" onclick="addYouTube()" id="reserveBtn" style="margin-top:10px">➕ Reserve</button>
+        <div class="yt-hint">
+          <div class="icon">💡</div>
+          <div>
+            <b>How to reserve:</b>
+            <ol>
+              <li>Tap <b>▶ Open YouTube App</b></li>
+              <li>Search for the song (e.g. <b>"[Song] karaoke"</b>)</li>
+              <li>Tap <b>Share → Copy link</b></li>
+              <li>Come back here and paste the link</li>
+              <li>Tap <b>➕ Reserve</b></li>
+            </ol>
+          </div>
+        </div>
+        <button class="yt-open-btn" onclick="openYouTubeApp()">▶ Open YouTube App</button>
+      </div>
+      <div class="mode-panel" id="panel-search">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchQuery" placeholder="Search or 🎤 speak a song name..." autocomplete="off" autocorrect="off" spellcheck="false">
+          <button class="search-mic" id="voiceSearchBtn" onclick="toggleVoiceSearch()" title="Voice search">🎤</button>
+          <button class="search-clear" onclick="clearSearch()" id="searchClear">✕</button>
+          <div class="search-spinner" id="searchSpinner"></div>
+        </div>
+        <div id="recommendSection">
+          <div class="recommend-title">🔥 Popular Karaoke — Tap Reserve</div>
+          <div class="search-results" id="recommendResults">
+            <div class="sr-skeleton"><div class="sk-thumb"></div><div class="sk-info"><div class="sk-line w1"></div><div class="sk-line w2"></div></div></div>
+            <div class="sr-skeleton"><div class="sk-thumb"></div><div class="sk-info"><div class="sk-line w1"></div><div class="sk-line w2"></div></div></div>
+            <div class="sr-skeleton"><div class="sk-thumb"></div><div class="sk-info"><div class="sk-line w1"></div><div class="sk-line w2"></div></div></div>
+          </div>
+          <div class="recommend-title" style="margin-top:18px">💡 Browse Categories</div>
+          <div class="recommend-chips" id="recommendChips"></div>
+        </div>
+        <div class="search-filters hidden" id="searchFilters">
+          <button class="filter-chip active" data-filter="karaoke" onclick="setFilter('karaoke')">🎤 Karaoke</button>
+          <button class="filter-chip" data-filter="duet" onclick="setFilter('duet')">👥 Duet</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+        <button class="load-more-btn" id="loadMoreBtn" onclick="loadMore()"><span>⬇ Load More Karaoke</span></button>
+        <div id="resultsFooter">
+          <div class="recommend-title">💡 Try Another Category</div>
+          <div class="recommend-chips" id="resultsChips"></div>
         </div>
       </div>
+    </div>
 
-      <!-- SEARCH RESULTS / POPULAR -->
-      <div class="popular-section">
-        <div class="section-title" id="resultTitle">🔥 POPULAR KARAOKE — TAP TO RESERVE</div>
-        <div class="popular-list" id="popularList">
-          <!-- Loaded via JS -->
+    <div class="singer-stats" id="singerStats"></div>
+    <div class="now-card">
+      <div class="label">🎤 NOW SINGING</div>
+      <div id="nowContent"><div class="empty">Nothing playing</div></div>
+    </div>
+
+    <div id="lockBanner">
+      <span class="icon">🔒</span>
+      <span>Host controls locked. Admin only.</span>
+      <button onclick="promptUnlock()">Unlock</button>
+    </div>
+
+    <div class="controls" id="controlsGrid">
+      <button class="ctrl-btn locked" onclick="sendCmd('pause')" data-ctrl>⏸ <span class="lbl">Pause</span></button>
+      <button class="ctrl-btn locked" onclick="sendCmd('resume')" data-ctrl>▶ <span class="lbl">Resume</span></button>
+      <button class="ctrl-btn locked" onclick="sendCmd('skip')" data-ctrl>⏭ <span class="lbl">Skip</span></button>
+      <button class="ctrl-btn locked" onclick="sendCmd('stop')" data-ctrl>⏹ <span class="lbl">Stop</span></button>
+    </div>
+    <div class="volume-row locked" id="volumeRow">
+      <span>🔊</span>
+      <input type="range" id="volume" min="0" max="100" value="80">
+    </div>
+
+    <div class="tab-nav">
+      <button class="tab-btn active" data-tab="queue" onclick="switchTab('queue')">📋 <span>Queue</span> <span class="tab-badge" id="qTabBadge">0</span></button>
+      <button class="tab-btn" data-tab="favorites" onclick="switchTab('favorites')">⭐ <span>Favs</span></button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history')">📜 <span>History</span></button>
+    </div>
+
+    <div class="tab-content" id="tab-queue">
+      <div class="section-header"><h2>📋 Reserved</h2><span class="badge" id="queueCount">0</span></div>
+      <div class="queue-list" id="queueList"><div class="empty-state">No reservations</div></div>
+    </div>
+    <div class="tab-content" id="tab-favorites" style="display:none">
+      <div class="section-header"><h2>⭐ Favorites</h2></div>
+      <div class="song-list" id="favList"></div>
+    </div>
+    <div class="tab-content" id="tab-history" style="display:none">
+      <div class="section-header"><h2>📜 History</h2><button class="refresh-btn" onclick="loadHistory()">🔄</button></div>
+      <div class="song-list" id="historyList"></div>
+    </div>
+
+    <div id="shareSection">
+      <div class="title">📤 SHARE THIS PARTY</div>
+      <div class="qr-container"><img id="shareQrImg" src="" alt="QR Code"></div>
+      <div class="party-code-container">
+        <div class="code-label">Party Code</div>
+        <div class="code-value" id="shareCode">------</div>
+      </div>
+      <div class="share-btns">
+        <button class="copy" onclick="copyPartyLink()">📋 Copy Link</button>
+        <button class="share" onclick="sharePartyLink()">📤 Share</button>
+      </div>
+      <button class="host-btn" onclick="viewHostScreen()">📺 View TV Display</button>
+      <button class="leave-btn" onclick="leaveParty()">🚪 Change Party Code</button>
+      <div class="hint">Let friends scan this to join</div>
+    </div>
+
+    <div style="text-align:center;padding:26px 20px 10px; font-size:10px;color:#555;letter-spacing:0.3px;line-height:1.7">
+      🎤 <b style="color:#777">VIDEoke YT</b> · by <span style="color:#ffd700;font-weight:700">Steve</span>
+      <div style="margin-top:4px;opacity:0.7">© <span id="remoteYear"></span> · No ads · Always free</div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="adminModal">
+    <div class="modal">
+      <h3>🔐 Admin Panel</h3>
+      <div id="adminLoginForm">
+        <input type="password" id="adminPw" placeholder="Admin password">
+        <button class="primary" onclick="doLogin()" style="width:100%">Login</button>
+      </div>
+      <div id="adminPanel" style="display:none">
+        <div class="info-box">
+          <div class="icon">🎬</div>
+          <div><b>Party Code: <span id="adminPartyCodeDisplay" style="color:#ffd700">------</span></b><br>Share the QR or code so guests can join.</div>
+        </div>
+        <div id="adminPartyQR" style="display:none;text-align:center;padding:14px;background:rgba(255,255,255,0.05);border-radius:10px;margin-bottom:8px">
+          <div style="font-size:11px;color:#8888a0;margin-bottom:8px">Guests scan this:</div>
+          <img id="adminQRImg" src="" style="width:200px;height:200px;border-radius:8px;background:#fff;padding:8px">
+          <div id="adminCodeText" style="font-family:ui-monospace,monospace;font-size:22px;font-weight:800;color:#ffd700;margin-top:10px;letter-spacing:3px"></div>
+        </div>
+        <button class="primary" onclick="viewHostScreen()" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#3b82f6,#2563eb)">📺 View TV Display</button>
+        <button class="primary" onclick="adminAction('end-party')" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#6b7280,#4b5563)">🚫 End Party</button>
+        <button class="primary" onclick="adminAction('stop')" style="width:100%;margin-bottom:8px">⏹ Force Stop</button>
+        <button class="primary" onclick="adminAction('kick-all')" style="width:100%;margin-bottom:8px">👢 Kick All</button>
+        <button class="primary" onclick="adminAction('clear-history')" style="width:100%;margin-bottom:8px">🗑️ Clear History</button>
+        <button class="primary" onclick="adminAction('clear-failed')" style="width:100%;margin-bottom:8px">⛔ Clear Failed Videos</button>
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1)">
+          <button class="primary" onclick="lockControls()" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#ff2e55,#c41136)">🔒 Lock Controls</button>
         </div>
       </div>
-    </div>
-
-    <!-- TAB 2: QUEUE -->
-    <div id="tab-queue" class="tab-content">
-      <div class="now-singing">
-        <div class="now-label">🎤 NOW SINGING</div>
-        <div id="nowSinger" class="now-empty">Nothing playing</div>
-      </div>
-
-      <div class="queue-header">
-        <span class="queue-title">📋 UP NEXT</span>
-        <span class="queue-count" id="queueCount">0</span>
-      </div>
-      
-      <!-- CONTROLS -->
-      <div class="controls-grid" id="controlsGrid">
-        <button class="control-btn" id="btnPause" onclick="sendControl('pause')"><span>⏸️</span><span>PAUSE</span></button>
-        <button class="control-btn" id="btnResume" onclick="sendControl('resume')"><span>▶️</span><span>RESUME</span></button>
-        <button class="control-btn" id="btnSkip" onclick="sendControl('skip')"><span>⏭️</span><span>SKIP</span></button>
-        <button class="control-btn" id="btnStop" onclick="sendControl('stop')"><span>⏹️</span><span>STOP</span></button>
-      </div>
-
-      <div class="queue-list" id="queueList">
-        <div class="queue-empty">No songs reserved yet</div>
-      </div>
-    </div>
-
-    <!-- TAB 3: FAVS -->
-    <div id="tab-favs" class="tab-content">
-      <div class="section-title">⭐ YOUR FAVORITES</div>
-      <div class="popular-list" id="favsList">
-        <div class="queue-empty">No favorites yet</div>
-      </div>
-    </div>
-
-    <!-- TAB 4: HISTORY -->
-    <div id="tab-history" class="tab-content">
-      <div class="section-title">📜 RECENTLY PLAYED</div>
-      <div class="queue-list" id="historyList">
-        <div class="queue-empty">No history yet</div>
-      </div>
-    </div>
-
-    <!-- TAB 5: ADMIN -->
-    <div id="tab-admin" class="tab-content">
-      <div class="admin-panel">
-        <div class="section-title">⚙️ ADMIN UNLOCK</div>
-        <p style="font-size:12px; color:var(--dim); margin-bottom:12px;">Enter the 8-character Admin Password to unlock controls and manage the queue.</p>
-        <input type="password" class="admin-input" id="adminPassword" placeholder="Admin Password">
-        <button class="admin-btn" onclick="loginAdmin()">🔓 Unlock Controls</button>
-      </div>
-      
-      <button class="change-party-btn" onclick="changePartyCode()">🚪 Change Party Code</button>
-      <a href="/faq" class="change-party-btn" style="border-color:var(--dim); color:var(--dim); text-decoration:none; display:block;">❓ Open FAQ / Help</a>
-    </div>
-
-  </div>
-
-  <!-- BOTTOM NAV -->
-  <div class="bottom-nav">
-    <div class="nav-item active" id="nav-reserve" onclick="switchNav('reserve')">
-      <span class="nav-icon">🎤</span><span>Reserve</span>
-    </div>
-    <div class="nav-item" id="nav-queue" onclick="switchNav('queue')">
-      <span class="nav-icon">📋</span><span>Queue</span>
-    </div>
-    <div class="nav-item" id="nav-favs" onclick="switchNav('favs')">
-      <span class="nav-icon">⭐</span><span>Favs</span>
-    </div>
-    <div class="nav-item" id="nav-history" onclick="switchNav('history')">
-      <span class="nav-icon">📜</span><span>History</span>
-    </div>
-    <div class="nav-item" id="nav-admin" onclick="switchNav('admin')">
-      <span class="nav-icon">⚙️</span><span>Admin</span>
-    </div>
-  </div>
-
-  <!-- TOAST -->
-  <div class="toast" id="toast"></div>
-
-  <!-- PARTY CODE MODAL -->
-  <div class="modal-overlay hidden" id="partyModal">
-    <div class="modal-content">
-      <div class="modal-title">🚪 Enter Party Code</div>
-      <input type="text" class="modal-input" id="partyInput" placeholder="XXXXXX" maxlength="6" autocomplete="off">
-      <div class="modal-buttons">
-        <button class="modal-btn cancel" onclick="closeModal('partyModal')">Cancel</button>
-        <button class="modal-btn confirm" onclick="submitPartyCode()">Join Party</button>
+      <div class="row">
+        <button class="secondary" onclick="adminLogout()" id="logoutBtn" style="background:#4b1a1a;display:none">🚪 Logout</button>
+        <button class="secondary" onclick="closeModal('adminModal')">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- DUET MODAL -->
-  <div class="modal-overlay hidden" id="duetModal">
-    <div class="modal-content">
-      <div class="modal-title">👥 Duet Detected!</div>
-      <p style="font-size:13px; color:var(--dim); margin-bottom:20px;">Which part are you singing?</p>
-      <div class="modal-buttons" style="flex-direction:column;">
-        <button class="modal-btn confirm" style="background:#3b82f6; margin-bottom:10px;" onclick="confirmDuet('boy')">👦 Boy Part</button>
-        <button class="modal-btn confirm" style="background:#ec4899; margin-bottom:10px;" onclick="confirmDuet('girl')">👧 Girl Part</button>
-        <button class="modal-btn cancel" onclick="closeModal('duetModal')">Cancel</button>
+  <div class="modal-bg" id="unlockModal">
+    <div class="modal">
+      <h3>🔒 Admin Access Required</h3>
+      <p style="font-size:13px;color:#a0a0b0;margin-bottom:14px;line-height:1.5">Only the host can control playback and manage the queue. Enter the admin password to unlock.</p>
+      <input type="password" id="unlockPw" placeholder="Password">
+      <div class="row">
+        <button class="primary" onclick="tryUnlock()">Unlock</button>
+        <button class="secondary" onclick="closeModal('unlockModal')">Cancel</button>
       </div>
+      <div id="unlockErr" style="color:#ff6b6b;font-size:12px;margin-top:10px;min-height:14px"></div>
     </div>
   </div>
 
-  <!-- SCRIPT -->
+  <div class="modal-bg" id="duetModal">
+    <div class="modal">
+      <h3>👥 Duet Karaoke</h3>
+      <p style="font-size:13px;color:#a0a0b0;margin-bottom:12px;line-height:1.6">This is a duet karaoke track — the partner's voice is already on YouTube. Which part will you sing?</p>
+      <div id="duetSongTitle" style="font-weight:700;font-size:13px;color:#ffd700;margin-bottom:16px;line-height:1.4"></div>
+      <div style="display:flex;gap:10px;margin-bottom:8px">
+        <button onclick="pickDuetPart('boy')" style="flex:1;padding:16px 8px;border:none;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;-webkit-appearance:none">
+          <span style="font-size:26px;line-height:1">👦</span>Boy Part
+        </button>
+        <button onclick="pickDuetPart('girl')" style="flex:1;padding:16px 8px;border:none;border-radius:12px;background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;-webkit-appearance:none">
+          <span style="font-size:26px;line-height:1">👧</span>Girl Part
+        </button>
+      </div>
+      <button onclick="closeModal('duetModal')" style="width:100%;padding:12px;background:var(--card2);color:#fff;border:1px solid var(--border);border-radius:10px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;-webkit-appearance:none;margin-top:8px">Cancel</button>
+    </div>
+  </div>
+
+  <div id="partyGate">
+    <div class="icon">🎤</div>
+    <h2>Videoke Party</h2>
+    <p id="partyGateMsg">Scan the QR code shown on the host, or type the 6-character party code.</p>
+    <input type="text" id="partyCodeInput" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters">
+    <button onclick="submitPartyCode()">Join Party</button>
+    <div class="err" id="partyGateErr"></div>
+    <button class="admin-link" onclick="openAdminFromGate()">⚙️ Admin Access</button>
+  </div>
+
+  <div id="partyEndedBanner">
+    <h2>🎉 Party Ended!</h2>
+    <p>Thanks for joining. No longer accepting new songs.</p>
+  </div>
+
+  <div id="toast"></div>
+
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>
-    // --- CONFIGURATION ---
-    const BACKEND_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'https://videoke.onrender.com';
-    const socket = io(BACKEND_URL);
-    
-    // --- STATE ---
-    let partyCode = new URLSearchParams(window.location.search).get('party');
-    let singerName = localStorage.getItem('videoke:singerName') || '';
-    let adminToken = localStorage.getItem('videoke:adminToken') || null;
-    let currentPartyState = { queue: [], nowPlaying: null, history: [], favorites: [] };
-    let pendingSongForDuet = null;
-
-    // --- INITIALIZATION ---
-    document.addEventListener('DOMContentLoaded', () => {
-      // Set Singer Name
-      const nameInput = document.getElementById('singerName');
-      if (singerName) nameInput.value = singerName;
-      
-      nameInput.addEventListener('input', (e) => {
-        singerName = e.target.value.trim();
-        localStorage.setItem('videoke:singerName', singerName);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js').catch(() => {});
       });
+    }
 
-      // Set Party Code
-      if (partyCode) {
-        document.getElementById('partyCodeText').textContent = partyCode;
-        socket.emit('registerGuest', { partyCode });
+    // ✅ Solid Fallback sa Render
+    const BACKEND_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'https://videoke.onrender.com';
+    const API = BACKEND_URL;
+
+    let deferredPrompt;
+    const installBtnRemote = document.getElementById('installBtnRemote');
+
+    const isStandaloneRemote = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!isStandaloneRemote) installBtnRemote.style.display = 'block';
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtnRemote) installBtnRemote.style.display = 'block';
+    });
+
+    if (installBtnRemote) {
+      installBtnRemote.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') installBtnRemote.style.display = 'none';
+          deferredPrompt = null;
+        } else {
+          if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) {
+            alert("📱 To install on iPhone:\n1. Tap the 'Share' button at the bottom.\n2. Scroll down and tap 'Add to Home Screen'.");
+          } else {
+            alert("📱 To install:\n1. Tap the browser menu (3 dots).\n2. Select 'Install App' or 'Add to Home Screen'.");
+          }
+        }
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      if (installBtnRemote) installBtnRemote.style.display = 'none';
+    });
+
+    const socket = io(BACKEND_URL, {
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 2000,
+    });
+
+    let favorites = [];
+    let adminToken = localStorage.getItem('videoke:adminToken') || null;
+    let adminVerified = false;
+    let previewVideoId = null;
+    let previewTimer = null;
+    let lastState = null;
+    let currentTitle = '';
+    let currentAuthor = '';
+
+    let partyCode = null;
+    let partyVerified = false;
+    let isJoining = false; 
+
+    let controlsUnlocked = false;
+    const AUTO_LOCK_MS = 10 * 60 * 1000;
+    let autoLockTimer = null;
+
+    async function verifyAdminToken() {
+      if (!adminToken || !partyCode) return false;
+      try {
+        const r = await fetch(API + '/api/admin/ping', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+          body: '{}',
+        });
+        if (!r.ok) return false;
+        const data = await r.json();
+        return data.valid === true;
+      } catch { return false; }
+    }
+
+    function clearStaleAdmin(silent) {
+      adminToken = null;
+      adminVerified = false;
+      controlsUnlocked = false;
+      localStorage.removeItem('videoke:adminToken');
+      localStorage.removeItem('videoke:controlsUnlocked');
+      if (autoLockTimer) { clearTimeout(autoLockTimer); autoLockTimer = null; }
+      updateControlsLock();
+      if (!silent) toast('🔒 Logged out — controls locked', 'success');
+    }
+
+    function resetAutoLockTimer() {
+      if (autoLockTimer) clearTimeout(autoLockTimer);
+      if (!controlsUnlocked) return;
+      autoLockTimer = setTimeout(() => {
+        controlsUnlocked = false;
+        localStorage.removeItem('videoke:controlsUnlocked');
+        updateControlsLock();
+        toast('⏰ Auto-locked after inactivity', 'error');
+      }, AUTO_LOCK_MS);
+    }
+    function stopAutoLockTimer() {
+      if (autoLockTimer) { clearTimeout(autoLockTimer); autoLockTimer = null; }
+    }
+    ['click','touchstart','keydown','scroll'].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (controlsUnlocked) resetAutoLockTimer();
+      }, { passive: true });
+    });
+
+    function updateControlsLock() {
+      document.querySelectorAll('[data-ctrl]').forEach(btn =>
+        btn.classList.toggle('locked', !controlsUnlocked));
+      document.getElementById('volumeRow').classList.toggle('locked', !controlsUnlocked);
+      document.getElementById('lockBanner').classList.toggle('show', !controlsUnlocked);
+      document.querySelectorAll('.q-act').forEach(btn =>
+        btn.classList.toggle('locked', !controlsUnlocked));
+      if (lastState) renderQueue(lastState);
+      if (controlsUnlocked) resetAutoLockTimer();
+      else stopAutoLockTimer();
+    }
+
+    function promptUnlock() {
+      openModal('unlockModal');
+      document.getElementById('unlockPw').value = '';
+      document.getElementById('unlockErr').textContent = '';
+      setTimeout(() => document.getElementById('unlockPw').focus(), 100);
+    }
+
+    async function tryUnlock() {
+      const pw = document.getElementById('unlockPw').value;
+      if (!pw) return document.getElementById('unlockErr').textContent = 'Enter password';
+      if (!partyCode) return toast('Join a party first', 'error');
+      document.getElementById('unlockErr').textContent = 'Checking...';
+      try {
+        const r = await fetch(API + '/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ partyCode: partyCode, password: pw }),
+        });
+        if (!r.ok) throw new Error(r.status === 401 ? 'Wrong password' : 'Server error ' + r.status);
+        const { token } = await r.json();
+        adminToken = token;
+        adminVerified = true;
+        controlsUnlocked = true;
+        localStorage.setItem('videoke:adminToken', token);
+        localStorage.setItem('videoke:controlsUnlocked', '1');
+        closeModal('unlockModal');
+        updateControlsLock();
+        resetAutoLockTimer();
+        toast('✓ Controls unlocked', 'success');
+      } catch (e) {
+        document.getElementById('unlockErr').textContent = '❌ ' + e.message;
+      }
+    }
+
+    function lockControls() {
+      controlsUnlocked = false;
+      localStorage.removeItem('videoke:controlsUnlocked');
+      updateControlsLock();
+      toast('🔒 Controls locked', 'success');
+    }
+
+    async function restoreAdminAuth() {
+      const saved = localStorage.getItem('videoke:adminToken');
+      const wasUnlocked = localStorage.getItem('videoke:controlsUnlocked') === '1';
+      if (!saved || !partyCode) { adminToken = null; return; }
+      adminToken = saved;
+      const ok = await verifyAdminToken();
+      if (!ok) { clearStaleAdmin(true); return; }
+      adminVerified = true;
+      if (wasUnlocked) { controlsUnlocked = true; resetAutoLockTimer(); }
+      updateControlsLock();
+    }
+
+    const volumeEl = document.getElementById('volume');
+    volumeEl.addEventListener('pointerdown', (e) => {
+      if (!controlsUnlocked) { e.preventDefault(); promptUnlock(); }
+    });
+    volumeEl.addEventListener('touchstart', (e) => {
+      if (!controlsUnlocked) { e.preventDefault(); promptUnlock(); }
+    }, { passive: false });
+
+    function updateShareSection() {
+      const sec = document.getElementById('shareSection');
+      const hCode = document.getElementById('headerPartyCode');
+      if (!partyVerified || !partyCode) {
+        sec.classList.remove('show');
+        hCode.style.display = 'none';
+        return;
+      }
+      const url = window.location.origin + '/remote?party=' + partyCode;
+      document.getElementById('shareQrImg').src =
+        'https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=' + encodeURIComponent(url);
+      document.getElementById('shareCode').textContent = partyCode;
+      sec.classList.add('show');
+      hCode.textContent = '• ' + partyCode + ' ✏️';
+      hCode.style.display = 'inline-block';
+    }
+
+    function copyPartyLink() {
+      if (!partyCode) return;
+      const url = window.location.origin + '/remote?party=' + partyCode;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url)
+          .then(() => toast('✓ Link copied!', 'success'))
+          .catch(() => prompt('Copy this link:', url));
       } else {
-        changePartyCode();
+        prompt('Copy this link:', url);
+      }
+    }
+
+    async function sharePartyLink() {
+      if (!partyCode) return;
+      const url = window.location.origin + '/remote?party=' + partyCode;
+      const data = { title: 'Join Videoke Party!', text: 'Sing with us! Party code: ' + partyCode, url };
+      if (navigator.share) {
+        try { await navigator.share(data); } catch {}
+      } else {
+        copyPartyLink();
+      }
+    }
+
+    function viewHostScreen() {
+      if (!partyCode) return;
+      window.open('/host?party=' + encodeURIComponent(partyCode), '_blank', 'noopener');
+    }
+
+    function showPartyGate(msg) {
+      isJoining = false; 
+      document.getElementById('partyGate').classList.add('show');
+      if (msg) document.getElementById('partyGateMsg').textContent = msg;
+    }
+    function hidePartyGate() { document.getElementById('partyGate').classList.remove('show'); }
+
+    async function verifyPartyCode(code) {
+      try {
+        const r = await fetch(API + '/api/verify-party?code=' + encodeURIComponent(code));
+        if (!r.ok) return null;
+        const data = await r.json();
+        return data.valid === true;
+      } catch { return null; }
+    }
+
+    function submitPartyCode() {
+      const input = document.getElementById('partyCodeInput');
+      const code = input.value.trim().toUpperCase();
+      if (code.length !== 6) {
+        document.getElementById('partyGateErr').textContent = 'Must be 6 characters.';
+        document.getElementById('partyGateErr').style.color = '#ff6b6b';
+        return;
+      }
+      document.getElementById('partyGateMsg').textContent = 'Scan the QR code shown on the host, or type the 6-character party code.';
+      document.getElementById('partyGateErr').textContent = 'Checking...';
+      document.getElementById('partyGateErr').style.color = 'var(--gold)';
+      isJoining = true;
+      
+      setTimeout(() => {
+        if (isJoining) {
+          isJoining = false;
+          document.getElementById('partyGateErr').textContent = '❌ Connection timeout. Please check your internet and try again.';
+          document.getElementById('partyGateErr').style.color = '#ff6b6b';
+        }
+      }, 10000);
+
+      joinWithCode(code);
+    }
+
+    async function joinWithCode(code) {
+      const valid = await verifyPartyCode(code);
+      
+      if (valid === null) {
+        isJoining = false;
+        document.getElementById('partyGateErr').textContent = '❌ Server unreachable. Please wait a moment and try again.';
+        document.getElementById('partyGateErr').style.color = '#ff6b6b';
+        return;
+      }
+      
+      if (valid === false) {
+        isJoining = false;
+        document.getElementById('partyGateErr').textContent = '❌ Invalid or expired party code.';
+        document.getElementById('partyGateErr').style.color = '#ff6b6b';
+        return;
+      }
+      
+      const prevParty = localStorage.getItem('videoke:partyCode');
+      if (prevParty && prevParty !== code) clearStaleAdmin(true);
+
+      if (!socket.connected) socket.connect();
+      
+      // ✅ BACKEND FIX: registerGuest
+      socket.emit('registerGuest', { partyCode: code });
+    }
+
+    function leaveParty() {
+      if (!confirm('Are you sure you want to leave this party and enter a new code?')) return;
+
+      partyCode = null;
+      partyVerified = false;
+      localStorage.removeItem('videoke:partyCode');
+      clearStaleAdmin(true);
+
+      socket.disconnect();
+      socket.connect();
+
+      document.getElementById('headerPartyCode').style.display = 'none';
+      document.getElementById('shareSection').classList.remove('show');
+      document.getElementById('partyEndedBanner').classList.remove('show');
+      document.body.classList.remove('party-ended');
+      document.getElementById('partyCodeInput').value = '';
+      document.getElementById('partyGateErr').textContent = '';
+      document.getElementById('partyGateMsg').textContent = 'Scan the QR code shown on the host, or type the 6-character party code.';
+
+      document.getElementById('queueList').innerHTML = '<div class="empty-state">No reservations</div>';
+      document.getElementById('nowContent').innerHTML = '<div class="empty">Nothing playing</div>';
+      document.getElementById('queueCount').textContent = '0';
+      document.getElementById('qTabBadge').textContent = '0';
+      document.getElementById('singerStats').style.display = 'none';
+
+      showPartyGate();
+      toast('Left the party.', 'success');
+    }
+
+    (async function initPartyAccess() {
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get('party');
+      const savedCode = localStorage.getItem('videoke:partyCode');
+      const codeToTry = ((urlCode || savedCode) || '').toUpperCase();
+      if (!codeToTry) { showPartyGate(); return; }
+      
+      const valid = await verifyPartyCode(codeToTry);
+      if (valid === true) {
+        partyCode = codeToTry;
+        partyVerified = true;
+        localStorage.setItem('videoke:partyCode', codeToTry);
+        if (urlCode) window.history.replaceState({}, '', window.location.pathname);
+        if (socket.connected) socket.emit('registerGuest', { partyCode: partyCode });
+        hidePartyGate();
+        updateShareSection();
+        await restoreAdminAuth();
+        refreshFavorites();
+      } else if (valid === false) {
+        localStorage.removeItem('videoke:partyCode');
+        showPartyGate('❌ Expired or invalid party code. Please get a new one from the host.');
+      } else {
+        showPartyGate('⚠️ Cannot connect to server. Please check your internet.');
+        document.getElementById('partyCodeInput').value = codeToTry;
+      }
+    })();
+
+    let toastTimer;
+    function toast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show ' + type;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.className = '', 2800);
+    }
+
+    socket.on('connect', () => {
+      document.getElementById('statusDot').classList.remove('offline');
+      document.getElementById('statusText').textContent = 'Connected';
+      if (partyCode && partyVerified) socket.emit('registerGuest', { partyCode: partyCode });
+    });
+    socket.on('disconnect', () => {
+      document.getElementById('statusDot').classList.add('offline');
+      document.getElementById('statusText').textContent = 'Disconnected';
+    });
+
+    // ✅ BACKEND FIX: Mapping guestRejected & state to old logic
+    socket.on('guestRejected', () => {
+      isJoining = false;
+      partyVerified = false;
+      localStorage.removeItem('videoke:partyCode');
+      showPartyGate('❌ Invalid party code. Please get a new one.');
+      document.getElementById('shareSection').classList.remove('show');
+      document.getElementById('headerPartyCode').style.display = 'none';
+      document.getElementById('partyGateErr').textContent = ''; 
+    });
+
+    socket.on('state', (s) => {
+      if (!partyVerified && isJoining) {
+        // First state received upon joining
+        isJoining = false;
+        partyCode = document.getElementById('partyCodeInput').value.trim().toUpperCase() || partyCode;
+        partyVerified = true;
+        localStorage.setItem('videoke:partyCode', partyCode);
+        
+        hidePartyGate();
+        document.getElementById('partyGateErr').textContent = '';
+        document.getElementById('partyEndedBanner').classList.remove('show');
+        document.body.classList.remove('party-ended');
+        
+        updateShareSection();
+        restoreAdminAuth();
+        refreshFavorites();
+        toast('✓ Joined the party!', 'success');
       }
 
-      // Check Admin Token
-      if (adminToken) checkAdminToken();
-
-      // Load Popular Songs
-      loadRecommendations();
+      lastState = s;
+      const nowEl = document.getElementById('nowContent');
+      if (s.nowPlaying) {
+        nowEl.innerHTML = `
+          <div class="singer">${escapeHtml(s.nowPlaying.singer)}</div>
+          <div class="song">${escapeHtml(s.nowPlaying.title || s.nowPlaying.videoId)}</div>
+          <div style="font-size:10px;color:#ff6b6b;margin-top:6px">▶ YouTube</div>`;
+      } else {
+        nowEl.innerHTML = '<div class="empty">Nothing playing</div>';
+      }
+      document.getElementById('queueCount').textContent = s.queue.length;
+      document.getElementById('qTabBadge').textContent = s.queue.length;
       
-      // Load Favs
-      loadFavorites();
-    });
-
-    // --- SOCKET EVENTS ---
-    socket.on('connect', () => {
-      document.getElementById('connDot').className = 'conn-dot';
-      document.getElementById('connText').textContent = 'Connected';
-      if (partyCode) socket.emit('registerGuest', { partyCode });
-    });
-
-    socket.on('disconnect', () => {
-      document.getElementById('connDot').className = 'conn-dot offline';
-      document.getElementById('connText').textContent = 'Offline';
-    });
-
-    socket.on('state', (state) => {
-      currentPartyState = state;
-      updateNowPlaying(state.nowPlaying);
-      updateQueue(state.queue);
-      if (state.history) updateHistory(state.history);
-      if (state.favorites) renderSongList(state.favorites, 'favsList', true);
-    });
-
-    socket.on('guestRejected', () => {
-      showToast('❌ Party not found or has ended.');
-      setTimeout(() => changePartyCode(), 1500);
+      const statsEl = document.getElementById('singerStats');
+      if (s.queue.length > 0) {
+        statsEl.style.display = 'flex';
+        statsEl.innerHTML = `
+          <div class="stat-item"><span class="stat-icon">🎵</span><span class="stat-value">${s.queue.length}</span><span class="stat-label">songs</span></div>
+          <div class="stat-item"><span class="stat-icon">⏱️</span><span class="stat-value">~${s.queue.length * 3} min</span><span class="stat-label">wait</span></div>`;
+      } else {
+        statsEl.style.display = 'none';
+      }
+      scheduleRenderQueue(s);
     });
 
     socket.on('partyChanged', ({ active }) => {
       if (!active) {
-        showToast('🎉 The party has ended.');
-        setTimeout(() => window.location.href = '/', 2000);
+        partyVerified = false;
+        localStorage.removeItem('videoke:partyCode');
+        document.getElementById('partyEndedBanner').classList.add('show');
+        document.body.classList.add('party-ended');
+        showPartyGate('🎉 Party ended. Thanks for joining!');
+        document.getElementById('shareSection').classList.remove('show');
+        document.getElementById('headerPartyCode').style.display = 'none';
+      }
+    });
+    
+    socket.on('sessionEnded', () => {
+      if (partyVerified) {
+        showPartyGate('🎉 Party ended by host.');
       }
     });
 
-    // --- UI NAVIGATION ---
-    function switchNav(tabId) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-      
-      document.getElementById('tab-' + tabId).classList.add('active');
-      document.getElementById('nav-' + tabId).classList.add('active');
+    let renderQueueTimer = null;
+    function scheduleRenderQueue(state) {
+      lastState = state;
+      if (renderQueueTimer) return;
+      renderQueueTimer = setTimeout(() => {
+        renderQueueTimer = null;
+        if (lastState) renderQueue(lastState);
+      }, 80);
     }
 
-    function switchInputTab(tab) {
-      document.getElementById('tabSearchBtn').classList.toggle('active', tab === 'search');
-      document.getElementById('tabPasteBtn').classList.toggle('active', tab === 'paste');
-      document.getElementById('searchPane').classList.toggle('hidden', tab !== 'search');
-      document.getElementById('pastePane').classList.toggle('hidden', tab !== 'paste');
-    }
-
-    // --- SEARCH & RESERVE ---
-    async function loadRecommendations() {
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/recommend`);
-        const data = await res.json();
-        renderSongList(data.results, 'popularList');
-      } catch (e) {
-        document.getElementById('popularList').innerHTML = '<div class="queue-empty">Failed to load recommendations.</div>';
-      }
-    }
-
-    async function doSearch() {
-      const q = document.getElementById('searchInput').value.trim();
-      if (!q) return;
-      
-      const list = document.getElementById('popularList');
-      list.innerHTML = '<div class="queue-empty">⏳ Searching YouTube...</div>';
-      
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/search?q=${encodeURIComponent(q)}&filter=karaoke`);
-        const data = await res.json();
-        
-        if (data.results.length === 0) {
-          list.innerHTML = '<div class="queue-empty">No karaoke results found. Try a different song.</div>';
-        } else {
-          renderSongList(data.results, 'popularList');
-        }
-      } catch (e) {
-        list.innerHTML = '<div class="queue-empty">Search failed. Check connection.</div>';
-      }
-    }
-
-    // ✅ IN-UPDATE: May Star (Favorites) at Add button na
-    function renderSongList(songs, containerId, isFavoriteList = false) {
-      const container = document.getElementById(containerId);
-      if (!songs || songs.length === 0) {
-        container.innerHTML = '<div class="queue-empty">No songs found.</div>';
+    function renderQueue(s) {
+      const qEl = document.getElementById('queueList');
+      const myName = (localStorage.getItem('videoke:singerName') || '').toLowerCase().trim();
+      if (!s.queue.length) {
+        qEl.innerHTML = '<div class="empty-state">No reservations</div>';
         return;
       }
 
-      container.innerHTML = songs.map(song => `
-        <div class="popular-item">
-          <div class="popular-info">
-            <div class="popular-name">${esc(song.title)}</div>
-            <div class="popular-artist">${esc(song.author || song.singer || 'YouTube')}</div>
-          </div>
-          <div class="action-btns">
-            ${isFavoriteList 
-              ? `<button class="btn-fav" style="border-color:var(--red); color:var(--red);" onclick="toggleFavorite('${song.videoId}', '${esc(song.title).replace(/'/g, "\\'")}', '${esc(song.author || song.singer || '').replace(/'/g, "\\'")}')">✕</button>`
-              : `<button class="btn-fav" onclick="toggleFavorite('${song.videoId}', '${esc(song.title).replace(/'/g, "\\'")}', '${esc(song.author || song.singer || '').replace(/'/g, "\\'")}')">⭐</button>
-                 <button class="popular-add" onclick="initiateReserve('${song.videoId}', '${esc(song.title).replace(/'/g, "\\'")}')">➕</button>`
-            }
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // ✅ IN-UPDATE: Toggle Favorite logic
-    function toggleFavorite(videoId, title, author) {
-      socket.emit('toggleFavorite', { videoId, title, singer: author });
-      showToast('⭐ Favorite updated');
-      setTimeout(loadFavorites, 500); // refresh Favs tab
-    }
-
-    // DUET DETECTION LOGIC
-    function initiateReserve(videoId, title) {
-      const isDuet = /duet|boy.*girl|girl.*boy|male.*female|female.*male/i.test(title);
-      
-      if (isDuet) {
-        pendingSongForDuet = { videoId, title };
-        document.getElementById('duetModal').classList.remove('hidden');
-      } else {
-        reserveSong(videoId, title);
-      }
-    }
-
-    function confirmDuet(part) {
-      if (pendingSongForDuet) {
-        reserveSong(pendingSongForDuet.videoId, pendingSongForDuet.title, part);
-        pendingSongForDuet = null;
-      }
-      closeModal('duetModal');
-    }
-
-    // ✅ IN-UPDATE: Stable Guest Name
-    function getSingerName() {
-      if (singerName) return singerName;
-      let guest = localStorage.getItem('videoke:guestName');
-      if (!guest) {
-        guest = `Guest ${Math.floor(Math.random()*900)+100}`;
-        localStorage.setItem('videoke:guestName', guest);
-      }
-      return guest;
-    }
-
-    function reserveSong(videoId, title, duetPart = null) {
-      if (!partyCode) return showToast('❌ Join a party first!');
-      
-      const name = getSingerName();
-      const finalSinger = duetPart ? `${name} (${duetPart === 'boy' ? '👦 Boy' : '👧 Girl'})` : name;
-
-      socket.emit('addSong', { videoId, title, singer: finalSinger, duetPart });
-      showToast('🎤 Song added to queue!');
-      switchNav('queue');
-    }
-
-    function reserveLink() {
-      const link = document.getElementById('linkInput').value.trim();
-      if (!link) return;
-      
-      const match = link.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/watch\?v=)([A-Za-z0-9_-]{11})/);
-      if (!match) return showToast('❌ Invalid YouTube link');
-      
-      const videoId = match[1];
-      initiateReserve(videoId, 'YouTube Video');
-      document.getElementById('linkInput').value = '';
-    }
-
-    // --- QUEUE & NOW PLAYING ---
-    function updateNowPlaying(song) {
-      const el = document.getElementById('nowSinger');
-      if (song) {
-        el.innerHTML = `<strong>${esc(song.singer)}</strong><br><span style="font-size:12px; color:#ccc;">${esc(song.title)}</span>`;
-        el.classList.remove('now-empty');
-      } else {
-        el.textContent = 'Nothing playing';
-        el.classList.add('now-empty');
-      }
-    }
-
-    function updateQueue(queue) {
-      document.getElementById('queueCount').textContent = queue.length;
-      const list = document.getElementById('queueList');
-      
-      if (queue.length === 0) {
-        list.innerHTML = '<div class="queue-empty">No songs reserved yet.</div>';
-        return;
+      function matchesMe(singer) {
+        if (!myName) return false;
+        const sl = singer.toLowerCase().trim();
+        if (sl === myName) return true;
+        if (sl.includes(myName)) return true; // Handle duet parts
+        return false;
       }
 
-      list.innerHTML = queue.map((q, i) => `
-        <div class="queue-item">
-          <div class="queue-pos">${i + 1}</div>
-          <div class="queue-info">
-            <div class="queue-singer">${esc(q.singer)}</div>
-            <div class="queue-song">${esc(q.title)}</div>
-          </div>
-          ${adminToken ? `
-            <div style="display:flex; gap:4px;">
-              <button class="q-action" onclick="adminMove(${q.id}, 'up')">⬆️</button>
-              <button class="q-action" onclick="adminMove(${q.id}, 'down')">⬇️</button>
-              <button class="q-action" style="color:var(--red)" onclick="adminRemove(${q.id})">✕</button>
+      const baseWait = s.nowPlaying ? 1 : 0;
+      qEl.innerHTML = s.queue.map((q, i) => {
+        const isMe = matchesMe(q.singer);
+        const displayTitle = q.title || q.videoId || 'Unknown';
+        const lockClass = controlsUnlocked ? '' : ' locked';
+        const lockTitle = controlsUnlocked ? '' : 'Admin only';
+        const waitText = (i === 0 && !s.nowPlaying) ? 'Up next' : `~${(i + baseWait) * 3} min`;
+        return `
+          <div class="queue-item ${isMe ? 'is-me' : ''}" data-id="${q.id}">
+            <div class="pos">${i + 1}</div>
+            <div class="info">
+              <div class="singer">${isMe ? '<span class="me-badge">YOU</span>' : ''}${escapeHtml(q.singer)}</div>
+              <div class="song">${escapeHtml(displayTitle)}</div>
+              <div class="wait-time">⏱️ ${escapeHtml(waitText)}</div>
             </div>
-          ` : ''}
-        </div>
-      `).join('');
+            <div class="actions">
+              ${i > 0 ? `<button class="q-act${lockClass}" data-act="up" title="${lockTitle}">↑</button>` : ''}
+              ${i < s.queue.length - 1 ? `<button class="q-act${lockClass}" data-act="down" title="${lockTitle}">↓</button>` : ''}
+              <button class="q-act remove${lockClass}" data-act="remove" title="${lockTitle}">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+      if (!qEl._wired) {
+        qEl._wired = true;
+        qEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('.q-act');
+          if (!btn) return;
+          const id = parseInt(e.target.closest('.queue-item').dataset.id, 10);
+          const act = btn.dataset.act;
+          if (act === 'remove') removeSong(id);
+          else moveSong(id, act);
+        });
+      }
     }
 
-    function updateHistory(history) {
-      const list = document.getElementById('historyList');
-      if (!history || history.length === 0) {
-        list.innerHTML = '<div class="queue-empty">No history yet.</div>';
+    function removeSong(id) {
+      if (!controlsUnlocked) {
+        toast('🔒 Admin only. Enter password to manage the queue.', 'error');
+        promptUnlock();
         return;
       }
-      list.innerHTML = history.map(h => `
-        <div class="queue-item" style="opacity:0.7;">
-          <div class="queue-pos" style="background:#666;">✓</div>
-          <div class="queue-info">
-            <div class="queue-singer">${esc(h.singer)}</div>
-            <div class="queue-song">${esc(h.title)}</div>
-          </div>
-        </div>
-      `).join('');
+      if (confirm('Remove this song?')) socket.emit('removeSong', { songId: id, adminToken });
+    }
+    function moveSong(id, dir) {
+      if (!controlsUnlocked) {
+        toast('🔒 Admin only. Enter password to reorder.', 'error');
+        promptUnlock();
+        return;
+      }
+      socket.emit('moveSong', { songId: id, direction: dir, adminToken });
     }
 
-    // --- ADMIN LOGIC ---
-    async function loginAdmin() {
-      const pw = document.getElementById('adminPassword').value.trim();
-      if (!pw) return;
-      
+    // --- SINGER NAME LOGIC ---
+    const singerInput = document.getElementById('singer');
+    const singerPill = document.getElementById('singerPill');
+    const singerPillName = document.getElementById('singerPillName');
+    const singerFieldWrap = document.getElementById('singerFieldWrap');
+    const guestHint = document.getElementById('guestHint');
+    let saveNameTimer;
+
+    function initSingerName() {
+      const saved = (localStorage.getItem('videoke:singerName') || '').trim();
+      if (saved) { singerInput.value = saved; collapseNameToPill(saved); }
+      else expandNameField();
+    }
+    function collapseNameToPill(name) {
+      singerFieldWrap.classList.add('collapsed');
+      singerPillName.textContent = name;
+      singerPill.classList.add('show');
+    }
+    function expandNameField() {
+      singerFieldWrap.classList.remove('collapsed');
+      singerPill.classList.remove('show');
+      setTimeout(() => singerInput.focus(), 100);
+    }
+    function editSingerName() { expandNameField(); }
+
+    singerInput.addEventListener('input', (e) => {
+      const v = e.target.value.trim();
+      guestHint.classList.toggle('show', v.length === 0);
+      clearTimeout(saveNameTimer);
+      saveNameTimer = setTimeout(() => {
+        localStorage.setItem('videoke:singerName', v);
+        if (lastState) renderQueue(lastState);
+      }, 300);
+    });
+    singerInput.addEventListener('blur', () => {
+      const v = singerInput.value.trim();
+      if (v) { localStorage.setItem('videoke:singerName', v); collapseNameToPill(v); }
+      else { singerPill.classList.remove('show'); }
+    });
+    singerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') e.target.blur();
+    });
+
+    function getSingerName() {
+      const typed = singerInput.value.trim();
+      if (typed) return typed;
+      let suffix = localStorage.getItem('videoke:guestSuffix');
+      if (!suffix) {
+        suffix = String(Math.floor(100 + Math.random() * 900));
+        localStorage.setItem('videoke:guestSuffix', suffix);
+      }
+      const guestName = `Guest ${suffix}`;
+      localStorage.setItem('videoke:singerName', guestName);
+      singerInput.value = guestName;
+      collapseNameToPill(guestName);
+      return guestName;
+    }
+
+    initSingerName();
+
+    // --- YOUTUBE LINK PARSING ---
+    function parseYouTubeUrl(input) {
+      if (!input) return null;
+      input = String(input).trim();
+      if (/^[\w-]{11}$/.test(input)) return input;
       try {
-        const res = await fetch(`${BACKEND_URL}/api/admin/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ partyCode, password: pw })
-        });
-        const data = await res.json();
-        
-        if (res.ok) {
-          adminToken = data.token;
-          localStorage.setItem('videoke:adminToken', adminToken);
-          unlockControls();
-          showToast('✅ Controls Unlocked!');
-          document.getElementById('adminPassword').value = '';
-          switchNav('queue');
-        } else {
-          showToast('❌ Wrong password.');
+        const u = new URL(input.startsWith('http') ? input : 'https://' + input);
+        const host = u.hostname.toLowerCase();
+        const base = host.replace(/^www\./, '').replace(/^m\./, '').replace(/^music\./, '');
+        if (base === 'youtu.be') {
+          const id = u.pathname.slice(1).split('/')[0].split('?')[0];
+          if (/^[\w-]{11}$/.test(id)) return id;
         }
-      } catch (e) {
-        showToast('❌ Failed to connect.');
+        if (base === 'youtube.com' || base === 'youtube-nocookie.com') {
+          const v = u.searchParams.get('v');
+          if (v && /^[\w-]{11}$/.test(v)) return v;
+          const m = u.pathname.match(/\/(?:embed|shorts|v|live|e)\/([\w-]{11})/);
+          if (m) return m[1];
+        }
+      } catch {}
+      const m = input.match(
+        /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*?\bv=|embed\/|shorts\/|v\/|live\/|e\/|.*?[?&]v=))([\w-]{11})/
+      );
+      return m ? m[1] : null;
+    }
+
+    async function fetchTitleClientSide(videoId) {
+      try {
+        const r = await fetch(
+          `https://www.youtube.com/oembed?url=https://youtu.be/${videoId}&format=json`,
+          { signal: AbortSignal.timeout(8000) }
+        );
+        if (r.ok) {
+          const data = await r.json();
+          return { title: (data.title || '').trim(), author: (data.author_name || '').trim() };
+        }
+      } catch {}
+      return null;
+    }
+    async function fetchTitleViaBackend(videoId) {
+      try {
+        const r = await fetch(API + `/api/yt-info/${videoId}`, { signal: AbortSignal.timeout(12000) });
+        const data = await r.json();
+        return { title: data.title, author: data.author };
+      } catch {}
+      return null;
+    }
+
+    function openYouTubeApp() {
+      const isAndroid = /Android/.test(navigator.userAgent);
+      const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      if (isAndroid) {
+        const a = document.createElement('a');
+        a.href = 'vnd.youtube://';
+        a.style.display = 'none';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => {
+          if (document.visibilityState === 'visible')
+            window.open('https://m.youtube.com', '_blank', 'noopener');
+        }, 800);
+      } else if (isIOS) {
+        window.location.href = 'youtube://';
+        setTimeout(() => {
+          if (document.visibilityState === 'visible')
+            window.open('https://m.youtube.com', '_blank', 'noopener');
+        }, 800);
+      } else {
+        window.open('https://m.youtube.com', '_blank', 'noopener');
+      }
+      toast('▶ Opening YouTube...');
+    }
+
+    document.getElementById('ytUrl').addEventListener('input', (e) => {
+      clearTimeout(previewTimer);
+      const value = e.target.value.trim();
+      if (!value) {
+        document.getElementById('ytPreview').classList.remove('show');
+        previewVideoId = null; currentTitle = ''; currentAuthor = '';
+        return;
+      }
+      const videoId = parseYouTubeUrl(value);
+      if (!videoId) {
+        document.getElementById('ytPreview').classList.remove('show');
+        previewVideoId = null; currentTitle = ''; currentAuthor = '';
+        return;
+      }
+      previewVideoId = videoId;
+      currentTitle = ''; currentAuthor = '';
+      document.getElementById('ytThumb').src = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+      document.getElementById('ytTitle').textContent = 'Fetching title...';
+      document.getElementById('ytAuthor').textContent = videoId;
+      document.getElementById('ytPreview').classList.add('show');
+      previewTimer = setTimeout(async () => {
+        let result = await fetchTitleClientSide(videoId);
+        if (!result || !result.title) result = await fetchTitleViaBackend(videoId);
+        if (previewVideoId !== videoId) return;
+        if (result && result.title) {
+          currentTitle = result.title;
+          currentAuthor = result.author || '';
+          document.getElementById('ytTitle').textContent = currentTitle;
+          document.getElementById('ytAuthor').textContent = currentAuthor || videoId;
+        } else {
+          currentTitle = `YouTube Video (${videoId})`;
+          document.getElementById('ytTitle').textContent = currentTitle;
+          document.getElementById('ytAuthor').textContent = videoId;
+        }
+      }, 300);
+    });
+
+    document.getElementById('ytUrl').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addYouTube();
+    });
+
+    async function addYouTube() {
+      if (!partyVerified) return toast('🚫 You must join the party first.', 'error');
+      const input = document.getElementById('ytUrl').value.trim();
+      const singer = getSingerName();
+      if (!input) return toast('Please paste a YouTube link', 'error');
+      const videoId = parseYouTubeUrl(input);
+      if (!videoId) return toast('Not a valid YouTube link', 'error');
+      const reserveBtn = document.getElementById('reserveBtn');
+      reserveBtn.disabled = true;
+      reserveBtn.textContent = '⏳ Fetching title...';
+      let title = currentTitle;
+      if (!title || title === 'Fetching title...') {
+        const clientResult = await fetchTitleClientSide(videoId);
+        if (clientResult && clientResult.title) title = clientResult.title;
+      }
+      if (!title) {
+        const backendResult = await fetchTitleViaBackend(videoId);
+        if (backendResult && backendResult.title) title = backendResult.title;
+      }
+      if (!title) title = `YouTube Video (${videoId})`;
+      reserveBtn.disabled = false;
+      reserveBtn.textContent = '➕ Reserve';
+      socket.emit('addSong', { videoId, title, singer });
+      document.getElementById('ytUrl').value = '';
+      document.getElementById('ytPreview').classList.remove('show');
+      previewVideoId = null; currentTitle = ''; currentAuthor = '';
+      if (navigator.vibrate) navigator.vibrate(20);
+      toast('✓ Reserved: ' + title.substring(0, 40), 'success');
+    }
+
+    // --- SEARCH LOGIC ---
+    let currentMode = 'link';
+    let currentFilter = 'karaoke';
+    let currentQuery = '';
+    let currentItems = [];
+    let hasMoreResults = false;
+    let searchDebounce = null;
+    let searchRequestId = 0;
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(t =>
+        t.classList.toggle('active', t.dataset.mode === mode));
+      document.getElementById('panel-link').classList.toggle('active', mode === 'link');
+      document.getElementById('panel-search').classList.toggle('active', mode === 'search');
+      if (mode === 'search') {
+        const q = document.getElementById('searchQuery').value.trim();
+        if (!q) showRecommendMode();
+        setTimeout(() => document.getElementById('searchQuery').focus(), 120);
       }
     }
 
-    function checkAdminToken() {
-      if (!adminToken) return;
-      fetch(`${BACKEND_URL}/api/admin/ping`, {
-        method: 'POST',
-        headers: { 'X-Admin-Token': adminToken }
-      }).then(res => {
-        if (res.ok) unlockControls();
-        else {
-          localStorage.removeItem('videoke:adminToken');
-          adminToken = null;
-        }
-      }).catch(()=>{});
+    function setFilter(f) {
+      if (currentFilter === f) return;
+      currentFilter = f;
+      document.querySelectorAll('.filter-chip').forEach(c =>
+        c.classList.toggle('active', c.dataset.filter === f));
+      if (currentQuery) runSearch(currentQuery, f);
     }
 
-    function unlockControls() {
-      document.querySelectorAll('.control-btn').forEach(btn => btn.classList.add('unlocked'));
-      updateQueue(currentPartyState.queue); // show admin buttons
+    function clearSearch() {
+      searchRequestId++;
+      document.getElementById('searchQuery').value = '';
+      document.getElementById('searchClear').style.display = 'none';
+      document.getElementById('searchSpinner').classList.add('hidden');
+      currentQuery = '';
+      currentItems = [];
+      hasMoreResults = false;
+      showRecommendMode();
+      document.getElementById('searchQuery').focus();
     }
 
-    function sendControl(action) {
-      if (!adminToken) return;
-      socket.emit(action, { adminToken });
-      showToast(`⚡ Command sent: ${action.toUpperCase()}`);
+    document.getElementById('searchQuery').addEventListener('input', (e) => {
+      const q = e.target.value.trim();
+      document.getElementById('searchClear').style.display = q ? 'flex' : 'none';
+      clearTimeout(searchDebounce);
+      if (!q) { currentQuery = ''; showRecommendMode(); return; }
+      if (q.length < 2) return;
+      searchDebounce = setTimeout(() => runSearch(q, currentFilter), 420);
+    });
+    document.getElementById('searchQuery').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        clearTimeout(searchDebounce);
+        const q = e.target.value.trim();
+        if (q) runSearch(q, currentFilter);
+      }
+    });
+
+    function showRecommendMode() {
+      document.getElementById('recommendSection').classList.add('show');
+      document.getElementById('searchFilters').classList.add('hidden');
+      document.getElementById('searchResults').classList.add('hidden');
+      document.getElementById('loadMoreBtn').classList.remove('show');
+      document.getElementById('resultsFooter').classList.remove('show');
+      loadRecommendations();
+    }
+    function showSearchMode() {
+      document.getElementById('recommendSection').classList.remove('show');
+      document.getElementById('searchFilters').classList.remove('hidden');
+      document.getElementById('searchResults').classList.remove('hidden');
     }
 
-    function adminMove(songId, direction) {
-      if (!adminToken) return;
-      socket.emit('moveSong', { songId, direction, adminToken });
-    }
+    document.getElementById('searchResults').addEventListener('click', (e) => {
+      if (e.target.closest('.retry-btn') && currentQuery) runSearch(currentQuery, currentFilter);
+    });
+    document.getElementById('recommendResults').addEventListener('click', (e) => {
+      if (e.target.closest('.retry-btn')) { recommendLoaded = false; loadRecommendations(); }
+    });
 
-    function adminRemove(songId) {
-      if (!adminToken) return;
-      socket.emit('removeSong', { songId, adminToken });
-    }
-
-    // --- FAVORITES ---
-    async function loadFavorites() {
-      if (!partyCode) return;
+    let recommendLoaded = false;
+    async function loadRecommendations() {
+      if (recommendLoaded) return;
       try {
-        const res = await fetch(`${BACKEND_URL}/api/favorites?party=${partyCode}`);
-        const data = await res.json();
-        renderSongList(data.favorites, 'favsList', true);
-      } catch(e){}
+        const r = await fetch(API + '/api/recommend', { signal: AbortSignal.timeout(30000) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        
+        // ✅ BACKEND FIX: handle 'results' instead of 'items'
+        renderRecommendChips(data.chips || []);
+        renderRecommendItems(data.results || data.items || []);
+        recommendLoaded = true;
+      } catch (e) {
+        document.getElementById('recommendResults').innerHTML = `
+          <div class="sr-msg"><span class="emoji">🎤</span>
+            Popular karaoke loading failed.<br>
+            <button class="retry-btn">Retry</button>
+          </div>`;
+        renderRecommendChips(RECOMMEND_CHIPS_FALLBACK);
+      }
+    }
+
+    const RECOMMEND_CHIPS_FALLBACK = [
+      { emoji: '🇵🇭', label: 'OPM Hits',      query: 'OPM karaoke hits',      filter: 'karaoke' },
+      { emoji: '💕', label: 'Love Songs',    query: 'love songs karaoke',    filter: 'karaoke' },
+      { emoji: '👥', label: 'Duet',          query: 'duet karaoke',          filter: 'duet' },
+      { emoji: '🎸', label: 'Rock Ballads',  query: 'rock ballad karaoke',   filter: 'karaoke' },
+      { emoji: '🌟', label: 'Pop Hits',      query: 'pop hits karaoke',      filter: 'karaoke' },
+      { emoji: '🎤', label: 'Power Ballads', query: 'power ballad karaoke',  filter: 'karaoke' },
+    ];
+
+    function renderRecommendChips(chips) {
+      const el = document.getElementById('recommendChips');
+      el.innerHTML = chips.map((c, i) => `
+        <button class="rec-chip" data-idx="${i}"><span>${c.emoji}</span>${escapeHtml(c.label)}</button>`).join('');
+      if (!el._wired) {
+        el._wired = true;
+        el.addEventListener('click', (e) => {
+          const btn = e.target.closest('.rec-chip');
+          if (!btn) return;
+          const chip = (el._chips || [])[parseInt(btn.dataset.idx)];
+          if (chip) pickChip(chip);
+        });
+      }
+      el._chips = chips;
+    }
+    function renderRecommendItems(items) {
+      const el = document.getElementById('recommendResults');
+      if (!items.length) {
+        el.innerHTML = `<div class="sr-msg"><span class="emoji">🎤</span>No recommendations right now. Try searching above.</div>`;
+        return;
+      }
+      el.innerHTML = items.map(buildCardHtml).join('');
+      wireCardButtons(el);
+    }
+
+    async function runSearch(q, filter) {
+      currentQuery = q;
+      currentFilter = filter || 'karaoke';
+      currentItems = [];
+      hasMoreResults = false;
+      showSearchMode();
+      showSearchLoading();
+      const myReq = ++searchRequestId;
+      document.getElementById('searchSpinner').classList.remove('hidden');
+      try {
+        const r = await fetch(
+          API + `/api/search?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(currentFilter)}`,
+          { signal: AbortSignal.timeout(20000) }
+        );
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        if (myReq !== searchRequestId) return;
+        
+        // ✅ BACKEND FIX: handle 'results' instead of 'items'
+        currentItems = data.results || data.items || [];
+        hasMoreResults = false; // Piped returns max 20-30, so no pagination for now
+        
+        if (currentItems.length) pushRecentSearch(q);
+        renderSearchResults(currentItems, q);
+        updateLoadMoreButton();
+        renderResultsFooter();
+      } catch (e) {
+        if (myReq !== searchRequestId) return;
+        renderSearchError();
+      } finally {
+        if (myReq === searchRequestId) document.getElementById('searchSpinner').classList.add('hidden');
+      }
+    }
+
+    const RECENT_KEY = 'videoke:recentSearches';
+    function getRecentSearches() {
+      try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function pushRecentSearch(q) {
+      if (!q) return;
+      const list = getRecentSearches().filter(x => x.toLowerCase() !== q.toLowerCase());
+      list.unshift(q);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
+    }
+
+    async function loadMore() {
+      if (!currentQuery || !hasMoreResults) return;
+      toast('Pagination is handled by the backend. Try searching a specific song.', 'error');
+    }
+
+    function updateLoadMoreButton() {
+      const btn = document.getElementById('loadMoreBtn');
+      if (hasMoreResults) btn.classList.add('show');
+      else btn.classList.remove('show');
+    }
+    function renderResultsFooter() {
+      const footer = document.getElementById('resultsFooter');
+      const chipsEl = document.getElementById('resultsChips');
+      if (!currentItems.length) { footer.classList.remove('show'); return; }
+      const chips = RECOMMEND_CHIPS_FALLBACK;
+      chipsEl.innerHTML = chips.map((c, i) => `
+        <button class="rec-chip" data-idx="${i}"><span>${c.emoji}</span>${escapeHtml(c.label)}</button>`).join('');
+      if (!chipsEl._wired) {
+        chipsEl._wired = true;
+        chipsEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('.rec-chip');
+          if (!btn) return;
+          const chip = (chipsEl._chips || [])[btn.dataset.idx];
+          if (chip) pickChip(chip);
+        });
+      }
+      chipsEl._chips = chips;
+      footer.classList.add('show');
+    }
+    function pickChip(chip) {
+      document.getElementById('searchQuery').value =
+        chip.query.replace(/\s*karaoke.*$/i, '').trim() || chip.query;
+      document.getElementById('searchClear').style.display = 'flex';
+      currentFilter = chip.filter || 'karaoke';
+      document.querySelectorAll('.filter-chip').forEach(c =>
+        c.classList.toggle('active', c.dataset.filter === currentFilter));
+      runSearch(chip.query, currentFilter);
+    }
+
+    function buildCardHtml(it) {
+      return `
+        <div class="sr-card">
+          <div class="sr-thumb-wrap">
+            <img class="sr-thumb" loading="lazy"
+              src="${escapeHtml(it.thumbnail || `https://i.ytimg.com/vi/${it.videoId}/mqdefault.jpg`)}"
+              onerror="this.src='https://i.ytimg.com/vi/${escapeHtml(it.videoId)}/mqdefault.jpg'">
+            ${it.durationText ? `<span class="sr-duration">${escapeHtml(it.durationText)}</span>` : ''}
+            ${it.isDuet ? `<span class="sr-duet-badge">👥 DUET</span>` : ''}
+          </div>
+          <div class="sr-info">
+            <div class="sr-title">${escapeHtml(it.title)}</div>
+            <div class="sr-meta">${escapeHtml(it.author || '')}${it.viewsText ? ' · ' + escapeHtml(it.viewsText) : ''}</div>
+          </div>
+          <button class="sr-add-btn"
+            data-vid="${escapeHtml(it.videoId)}"
+            data-title="${escapeHtml(it.title)}"
+            data-duet="${it.isDuet ? '1' : '0'}">➕ Reserve</button>
+        </div>`;
+    }
+    function wireCardButtons(container) {
+      if (container._wired) return;
+      container._wired = true;
+      container.addEventListener('click', (e) => {
+        const btn = e.target.closest('.sr-add-btn');
+        if (!btn) return;
+        reserveFromSearch(btn.dataset.vid, btn.dataset.title, btn.dataset.duet === '1', btn);
+      });
+    }
+    function renderSearchResults(items, q) {
+      const el = document.getElementById('searchResults');
+      if (!items.length) {
+        el.innerHTML = `<div class="sr-msg"><span class="emoji">🎤</span>No karaoke version found for <b>"${escapeHtml(q)}"</b>.<br>Try a different song or tap a category below.</div>`;
+        return;
+      }
+      el.innerHTML = items.map(buildCardHtml).join('');
+      wireCardButtons(el);
+    }
+    function showSearchLoading() {
+      document.getElementById('searchResults').innerHTML = Array(4).fill(0).map(() => `
+        <div class="sr-skeleton"><div class="sk-thumb"></div><div class="sk-info"><div class="sk-line w1"></div><div class="sk-line w2"></div></div></div>`).join('');
+    }
+    function renderSearchError() {
+      document.getElementById('searchResults').innerHTML = `<div class="sr-msg"><span class="emoji">⚠️</span>Search unavailable.<br><button class="retry-btn">Retry</button></div>`;
+    }
+
+    let pendingDuet = null;
+    function reserveFromSearch(videoId, title, isDuet, btn) {
+      if (!partyVerified) return toast('🚫 You must join the party first.', 'error');
+      if (isDuet) {
+        pendingDuet = { videoId, title, btn };
+        document.getElementById('duetSongTitle').textContent = title;
+        openModal('duetModal');
+        return;
+      }
+      addSongFromSearch(videoId, title, null, btn);
+    }
+    function pickDuetPart(part) {
+      if (!pendingDuet) return;
+      const { videoId, title, btn } = pendingDuet;
+      pendingDuet = null;
+      closeModal('duetModal');
+      addSongFromSearch(videoId, title, part, btn);
+    }
+    function addSongFromSearch(videoId, title, part, btn) {
+      const singer = getSingerName();
+      const displaySinger = part ? `${singer} (${part === 'boy' ? '👦 Boy' : '👧 Girl'})` : singer;
+      
+      // ✅ BACKEND FIX: include duetPart
+      socket.emit('addSong', { videoId, title, singer: displaySinger, duetPart: part });
+      
+      if (navigator.vibrate) navigator.vibrate(20);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '✓ Added';
+        setTimeout(() => { btn.disabled = false; btn.textContent = '➕ Reserve'; }, 1600);
+      }
+      const label = part ? ` [${part === 'boy' ? '👦 Boy' : '👧 Girl'}]` : '';
+      toast('✓ Reserved' + label + ': ' + title.substring(0, 35), 'success');
     }
 
     // --- VOICE SEARCH ---
-    function startVoiceSearch() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return showToast('❌ Voice search not supported.');
-      
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'en-US';
-      recognition.start();
-      
-      const micBtn = document.querySelector('.mic-btn');
-      micBtn.style.color = 'var(--red)';
-      
-      recognition.onresult = (event) => {
-        const text = event.results[0][0].transcript;
-        document.getElementById('searchInput').value = text;
-        doSearch();
-        micBtn.style.color = 'var(--gold)';
-      };
-      
-      recognition.onerror = () => {
-        micBtn.style.color = 'var(--gold)';
-        showToast('❌ Voice search failed.');
-      };
+    let voiceRecognition = null;
+    let voiceRecording = false;
+    let voiceSupported = false;
+    function initVoiceSearch() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('voiceSearchBtn');
+      if (!SR) {
+        voiceSupported = false;
+        if (btn) {
+          btn.style.opacity = '0.35';
+          btn.title = 'Voice search not supported';
+          btn.onclick = (e) => {
+            e.preventDefault();
+            toast('🎤 Voice search not supported. Try Chrome, Edge, or Safari.', 'error');
+          };
+        }
+        return;
+      }
+      voiceSupported = true;
+      try {
+        voiceRecognition = new SR();
+        voiceRecognition.lang = navigator.language || 'en-US';
+        voiceRecognition.continuous = false;
+        voiceRecognition.interimResults = true;
+        voiceRecognition.maxAlternatives = 1;
+        voiceRecognition.onstart = () => {
+          voiceRecording = true;
+          updateMicButton();
+          clearTimeout(searchDebounce);
+        };
+        voiceRecognition.onresult = (e) => {
+          let interim = '', finalText = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalText += t;
+            else interim += t;
+          }
+          const input = document.getElementById('searchQuery');
+          const clear = document.getElementById('searchClear');
+          if (interim) { input.value = interim; clear.style.display = 'flex'; }
+          if (finalText.trim()) {
+            const q = finalText.trim();
+            input.value = q;
+            clear.style.display = 'flex';
+            if (q.length >= 2) runSearch(q, currentFilter);
+          }
+        };
+        voiceRecognition.onerror = (e) => {
+          voiceRecording = false;
+          updateMicButton();
+          if (e.error === 'aborted') return;
+          let msg = '🎤 Voice search failed.';
+          if (e.error === 'no-speech') msg = '🎤 No speech detected. Try again.';
+          else if (e.error === 'audio-capture') msg = '🎤 No microphone found.';
+          else if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+            msg = '🎤 Microphone blocked. Allow access in browser settings.';
+          else if (e.error === 'network') msg = '🌐 Network error. Check connection.';
+          toast(msg, 'error');
+        };
+        voiceRecognition.onend = () => {
+          voiceRecording = false;
+          updateMicButton();
+          const input = document.getElementById('searchQuery');
+          if (!input.value.trim()) input.placeholder = 'Search or 🎤 speak a song name...';
+        };
+      } catch (e) { voiceSupported = false; }
+    }
+    function toggleVoiceSearch() {
+      if (!voiceSupported) {
+        toast('🎤 Voice search not supported. Try Chrome, Edge, or Safari.', 'error');
+        return;
+      }
+      if (voiceRecording) { try { voiceRecognition.stop(); } catch {} return; }
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' &&
+          location.hostname !== '127.0.0.1') {
+        toast('🔒 Voice search needs HTTPS. Open the site over https://', 'error');
+        return;
+      }
+      const input = document.getElementById('searchQuery');
+      input.placeholder = '🎤 Listening... speak now';
+      if (navigator.vibrate) navigator.vibrate(15);
+      try {
+        voiceRecognition.start();
+      } catch (e) {
+        if (/already started/i.test(e.message || '')) {
+          try { voiceRecognition.stop(); } catch {}
+          setTimeout(() => { try { voiceRecognition.start(); } catch {} }, 250);
+        } else {
+          input.placeholder = 'Search or 🎤 speak a song name...';
+          toast('🎤 Could not start mic.', 'error');
+        }
+      }
+    }
+    function updateMicButton() {
+      const btn = document.getElementById('voiceSearchBtn');
+      if (!btn) return;
+      btn.classList.toggle('recording', voiceRecording);
+      btn.innerHTML = voiceRecording ? '🔴' : '🎤';
+      btn.title = voiceRecording ? 'Listening... tap to stop' : 'Voice search';
+    }
+    initVoiceSearch();
+
+    // --- TABS & LISTS ---
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el =>
+        el.style.display = el.id === 'tab-' + tab ? 'block' : 'none');
+      document.querySelectorAll('.tab-btn').forEach(el =>
+        el.classList.toggle('active', el.dataset.tab === tab));
+      if (tab === 'history') loadHistory();
+      if (tab === 'favorites') renderFavorites();
     }
 
-    // --- PARTY CODE CHANGER ---
-    function changePartyCode() {
-      document.getElementById('partyModal').classList.remove('hidden');
-      document.getElementById('partyInput').value = partyCode || '';
+    async function refreshFavorites() {
+      if (!partyVerified || !partyCode) return;
+      try {
+        const r = await fetch(API + '/api/favorites?party=' + encodeURIComponent(partyCode));
+        if (!r.ok) return;
+        const data = await r.json();
+        favorites = data.favorites || []; // ✅ BACKEND FIX: handle { favorites: [...] }
+        renderFavorites();
+      } catch {}
     }
 
-    function submitPartyCode() {
-      const code = document.getElementById('partyInput').value.trim().toUpperCase();
-      if (code.length !== 6) return showToast('❌ Code must be 6 characters.');
-      
-      window.location.href = `/remote?party=${code}`;
+    function renderFavorites() {
+      const el = document.getElementById('favList');
+      if (!favorites.length) {
+        el.innerHTML = '<div class="empty-state">No favorites yet</div>';
+        return;
+      }
+      el.innerHTML = favorites.map(f => `
+        <button class="song-item"
+          data-vid="${escapeHtml(f.videoId)}"
+          data-title="${escapeHtml(f.title)}">
+          <img src="https://i.ytimg.com/vi/${escapeHtml(f.videoId)}/mqdefault.jpg" onerror="this.style.display='none'">
+          <div class="info">
+            <div class="song-title">${escapeHtml(f.title)}</div>
+            <div class="song-author">▶ YouTube</div>
+          </div>
+          <span class="fav-btn on">★</span>
+          <span class="plus">+</span>
+        </button>`).join('');
+      if (!el._wired) {
+        el._wired = true;
+        el.addEventListener('click', (e) => {
+          const item = e.target.closest('.song-item');
+          if (!item) return;
+          const vid = item.dataset.vid;
+          const title = item.dataset.title;
+          if (e.target.closest('.fav-btn')) { e.stopPropagation(); toggleFav(vid, title); }
+          else quickAdd(vid, title);
+        });
+      }
     }
 
+    function quickAdd(videoId, title) {
+      if (!partyVerified) return toast('🚫 Join the party first.', 'error');
+      const singer = getSingerName();
+      socket.emit('addSong', { videoId, title, singer });
+      if (navigator.vibrate) navigator.vibrate(20);
+      toast('✓ ' + title.substring(0, 40));
+    }
+    function toggleFav(videoId, title) {
+      socket.emit('toggleFavorite', { videoId, title });
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+
+    async function loadHistory() {
+      if (!partyVerified || !partyCode) return;
+      try {
+        const data = await (await fetch(
+          API + '/api/history?party=' + encodeURIComponent(partyCode)
+        )).json();
+        const el = document.getElementById('historyList');
+        const items = data.history || [];
+        if (!items.length) {
+          el.innerHTML = '<div class="empty-state">No history yet</div>';
+          return;
+        }
+        el.innerHTML = items.map(h => {
+          const time = new Date(h.playedAt).toLocaleString('en-US', {
+            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+          });
+          return `<div class="history-item">
+            <div class="icon-badge">🎤</div>
+            <div class="info">
+              <div class="singer">${escapeHtml(h.singer)}</div>
+              <div class="song">${escapeHtml(h.title)}</div>
+              <div class="time">${time}</div>
+            </div>
+          </div>`;
+        }).join('');
+      } catch {}
+    }
+
+    // --- ADMIN LOGIC ---
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
     function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+      const el = document.getElementById(id);
+      el.classList.remove('show');
+      if (id === 'adminModal') el.style.zIndex = '';
+    }
+    function openAdmin() { openModal('adminModal'); checkAdminAccess(); }
+    function openAdminFromGate() {
+      document.getElementById('adminModal').style.zIndex = '9999';
+      openModal('adminModal');
+      checkAdminAccess();
     }
 
-    // --- UTILS ---
-    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3000);
+    async function checkAdminAccess() {
+      if (!adminToken) { showLoginForm(); return; }
+      document.getElementById('adminLoginForm').style.display = 'block';
+      document.getElementById('adminPanel').style.display = 'none';
+      document.getElementById('logoutBtn').style.display = 'none';
+      const valid = await verifyAdminToken();
+      if (valid) {
+        adminVerified = true;
+        showAdminPanel();
+        if (partyCode) showAdminQR(partyCode);
+      } else {
+        clearStaleAdmin(true);
+        showLoginForm();
+      }
     }
+    function showLoginForm() {
+      document.getElementById('adminLoginForm').style.display = 'block';
+      document.getElementById('adminPanel').style.display = 'none';
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('adminPw').value = '';
+    }
+    function showAdminPanel() {
+      document.getElementById('adminLoginForm').style.display = 'none';
+      document.getElementById('adminPanel').style.display = 'block';
+      document.getElementById('logoutBtn').style.display = 'block';
+      if (partyCode) document.getElementById('adminPartyCodeDisplay').textContent = partyCode;
+    }
+
+    async function doLogin() {
+      const pw = document.getElementById('adminPw').value;
+      if (!pw) return toast('Enter password', 'error');
+      if (!partyCode) return toast('Join a party first', 'error');
+      try {
+        const r = await fetch(API + '/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ partyCode: partyCode, password: pw }), // ✅ BACKEND FIX
+        });
+        if (!r.ok) throw new Error(r.status === 401 ? 'Wrong password' : 'Server error ' + r.status);
+        const { token } = await r.json();
+        adminToken = token;
+        adminVerified = true;
+        localStorage.setItem('videoke:adminToken', token);
+        controlsUnlocked = true;
+        localStorage.setItem('videoke:controlsUnlocked', '1');
+        updateControlsLock();
+        resetAutoLockTimer();
+        showAdminPanel();
+        if (partyCode) showAdminQR(partyCode);
+        toast('✓ Logged in', 'success');
+      } catch (e) {
+        alert('🔴 Login Error\n\n' + e.message);
+      }
+    }
+
+    async function adminLogout() {
+      try {
+        await fetch(API + '/api/admin/logout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+          body: '{}',
+        });
+      } catch {}
+      clearStaleAdmin(false);
+      showLoginForm();
+      hideAdminQR();
+    }
+
+    async function adminAction(action) {
+      if (!adminToken) { toast('Please log in first', 'error'); showLoginForm(); return; }
+      if (action === 'clear-history' && !confirm('Clear all history?')) return;
+      if (action === 'clear-failed' && !confirm('Clear the failed videos list?')) return;
+      if (action === 'end-party' && !confirm('End the party? Guests will no longer be able to reserve.')) return;
+      try {
+        const r = await fetch(API + '/api/admin/' + action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Admin-Token': adminToken },
+          body: '{}',
+        });
+        if (r.status === 401) {
+          clearStaleAdmin(true);
+          showLoginForm();
+          throw new Error('Session expired. Please log in again.');
+        }
+        if (!r.ok) {
+          const errData = await r.json().catch(() => ({}));
+          throw new Error(errData.error || ('HTTP ' + r.status));
+        }
+        const data = await r.json();
+        if (action === 'end-party') { hideAdminQR(); toast('✓ Party ended', 'success'); }
+        else toast('✓ ' + action, 'success');
+      } catch (e) {
+        alert('❌ Admin Error\n\n' + e.message);
+      }
+    }
+
+    function showAdminQR(code) {
+      const url = window.location.origin + '/remote?party=' + code;
+      document.getElementById('adminQRImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=' + encodeURIComponent(url);
+      document.getElementById('adminCodeText').textContent = code;
+      document.getElementById('adminPartyCodeDisplay').textContent = code;
+      document.getElementById('adminPartyQR').style.display = 'block';
+    }
+    function hideAdminQR() { document.getElementById('adminPartyQR').style.display = 'none'; }
+
+    function sendCmd(type) {
+      if (!partyVerified) return toast('🚫 Join the party first.', 'error');
+      if (!controlsUnlocked) return promptUnlock();
+      socket.emit(type, { adminToken });
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+
+    document.getElementById('volume').addEventListener('input', e => {
+      if (!controlsUnlocked) return;
+      socket.emit('volume', { value: e.target.value, adminToken });
+    });
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let lastTouch = 0;
+    document.addEventListener('touchend', e => {
+      const now = Date.now();
+      if (now - lastTouch < 300) e.preventDefault();
+      lastTouch = now;
+    }, { passive: false });
+
+    document.getElementById('partyCodeInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitPartyCode();
+    });
+    document.getElementById('partyCodeInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    });
+    document.getElementById('unlockPw').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryUnlock();
+    });
+
+    document.getElementById('remoteYear').textContent = new Date().getFullYear();
   </script>
 </body>
 </html>
