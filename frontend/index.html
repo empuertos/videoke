@@ -1,369 +1,356 @@
-import express from 'express';
-import { createServer } from 'node:http';
-import { Server as SocketIOServer } from 'socket.io';
-import cors from 'cors';
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const ADMIN_TOKEN_TTL = 10 * 60 * 1000;
-const MAX_PARTIES = 300;
-
-fs.mkdirSync(DATA_DIR, { recursive: true });
-
-// Security
-const AES_KEY = crypto.createHash('sha256').update(process.env.ADMIN_SECRET || 'default_secret_videoke_123').digest();
-function encrypt(plain) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', AES_KEY, iv);
-  const enc = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), enc]).toString('base64');
-}
-function decrypt(payload) {
-  const buf = Buffer.from(payload, 'base64');
-  const iv = buf.subarray(0, 12), tag = buf.subarray(12, 28), enc = buf.subarray(28);
-  const d = crypto.createDecipheriv('aes-256-gcm', AES_KEY, iv);
-  d.setAuthTag(tag);
-  return Buffer.concat([d.update(enc), d.final()]).toString('utf8');
-}
-
-// State
-const sessions = new Map();
-const partyIndex = new Map();
-const adminTokens = new Map();
-const rateBuckets = new Map();
-const onlineMap = new Map();
-const allVisitors = new Set();
-let peakOnline = 0;
-
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const randCode = (n) => { let s = ''; const b = crypto.randomBytes(n); for (let i=0;i<n;i++) s += ALPHABET[b[i]%ALPHABET.length]; return s; };
-const randHostCode = () => crypto.randomBytes(9).toString('hex');
-const randToken = () => crypto.randomBytes(24).toString('hex');
-
-function uniquePartyCode() {
-  for (let i = 0; i < 30; i++) { const c = randCode(6); if (!partyIndex.has(c)) return c; }
-  return null;
-}
-
-// Express Setup
-const app = express();
-
-// ✅ CORS FIX
-const corsOptions = {
-  origin: true, 
-  credentials: true,
-};
-
-app.use(cors(corsOptions));
-app.use(express.json({ limit: '32kb' }));
-
-// Visitor tracking
-app.use((req, _res, next) => {
-  const ip = req.ip || req.socket.remoteAddress || 'unknown';
-  onlineMap.set(ip, Date.now());
-  allVisitors.add(ip);
-  const now = Date.now();
-  let online = 0;
-  for (const t of onlineMap.values()) if (now - t < 5 * 60 * 1000) online++;
-  if (online > peakOnline) peakOnline = online;
-  next();
-});
-
-// Rate Limiter (Anti-spam)
-function rateLimit(endpoint, maxPerMin) {
-  return (req, res, next) => {
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const key = `${ip}:${endpoint}`;
-    const now = Date.now();
-    let b = rateBuckets.get(key);
-    if (!b || now > b.reset) { b = { count: 0, reset: now + 60_000 }; rateBuckets.set(key, b); }
-    b.count++;
-    if (b.count > maxPerMin) return res.status(429).json({ error: 'Too many requests' });
-    next();
-  };
-}
-
-// --- API ROUTES ---
-app.get('/health', (_req, res) => res.json({ ok: true, uptime: process.uptime() }));
-
-app.get('/api/stats', (_req, res) => {
-  const now = Date.now();
-  let online = 0;
-  for (const t of onlineMap.values()) if (now - t < 5 * 60 * 1000) online++;
-  res.json({
-    onlineVisitors: online,
-    totalVisitors: allVisitors.size,
-    activeParties: sessions.size,
-    peakOnlineAllTime: peakOnline,
-    uptime: process.uptime(),
-  });
-});
-
-app.post('/api/session/create', rateLimit('create', 5), (_req, res) => {
-  const partyCode = uniquePartyCode();
-  const hostCode = randHostCode();
-  const adminPassword = randCode(8);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a0512">
+  <title>VIDEoke YT — Free Karaoke</title>
+  <meta name="description" content="Free multi-tenant YouTube karaoke. No ads, no fees, forever.">
   
-  const session = {
-    hostCode, partyCode,
-    adminPasswordEnc: encrypt(adminPassword),
-    createdAt: Date.now(), lastActivityAt: Date.now(),
-    queue: [], history: [], favorites: [], nowPlaying: null, nextSongId: 1,
-  };
-  
-  sessions.set(hostCode, session);
-  partyIndex.set(partyCode, hostCode);
-  res.json({ hostCode, partyCode, adminPassword });
-});
+  <link rel="manifest" href="/manifest-home.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="VIDEoke">
 
-app.get('/api/host/verify', rateLimit('verify', 30), (req, res) => {
-  const hc = String(req.query.host || '');
-  const session = sessions.get(hc);
-  if (!session) return res.status(404).json({ valid: false });
-  
-  const adminPassword = decrypt(session.adminPasswordEnc);
-  const token = randToken();
-  adminTokens.set(token, { hostCode: hc, expiresAt: Date.now() + ADMIN_TOKEN_TTL });
-  session.lastActivityAt = Date.now();
-  
-  res.json({ valid: true, partyCode: session.partyCode, token, adminPassword });
-});
+  <meta property="og:title" content="🎤 VIDEoke YT — Free Karaoke">
+  <meta property="og:description" content="Start a free karaoke party! Scan the QR, pick a song, and sing. 100% free, no ads, no signup.">
+  <meta property="og:image" content="https://videoke-frontend.vercel.app/preview.jpg">
+  <meta property="og:url" content="https://videoke-frontend.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
 
-app.get('/api/verify-party', rateLimit('verify', 60), (req, res) => {
-  const code = String(req.query.code || '').toUpperCase();
-  const hc = partyIndex.get(code);
-  if (!hc) return res.json({ valid: false });
-  sessions.get(hc).lastActivityAt = Date.now();
-  res.json({ valid: true, partyCode: code });
-});
-
-app.get('/api/favorites', rateLimit('verify', 60), (req, res) => {
-  const hc = partyIndex.get(String(req.query.party || '').toUpperCase());
-  if (!hc) return res.json({ favorites: [] });
-  res.json({ favorites: sessions.get(hc).favorites });
-});
-
-app.post('/api/admin/login', rateLimit('login', 10), (req, res) => {
-  const { partyCode, password } = req.body || {};
-  const hc = partyIndex.get(String(partyCode).toUpperCase());
-  if (!hc) return res.status(404).json({ error: 'Party not found' });
-  
-  const session = sessions.get(hc);
-  if (decrypt(session.adminPasswordEnc) !== password) return res.status(401).json({ error: 'Wrong password' });
-  
-  const token = randToken();
-  adminTokens.set(token, { hostCode: hc, expiresAt: Date.now() + ADMIN_TOKEN_TTL });
-  res.json({ token });
-});
-
-app.post('/api/admin/ping', (req, res) => {
-  const token = req.headers['x-admin-token'];
-  const info = adminTokens.get(token);
-  if (!info || Date.now() > info.expiresAt) return res.status(401).json({ valid: false });
-  info.expiresAt = Date.now() + ADMIN_TOKEN_TTL; // Refresh
-  res.json({ valid: true });
-});
-
-// --- UPGRADED SEARCH API (Multi-Instance Parallel Fallback) ---
-const PIPED_INSTANCES = [
-  'https://pipedapi.kavin.rocks',
-  'https://pipedapi.adminforge.de',
-  'https://pipedapi.leptons.xyz',
-  'https://piped-api.lunar.icu'
-];
-
-function extractVideoId(urlOrId) {
-  if (!urlOrId) return '';
-  const m = String(urlOrId).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/watch\?v=)([A-Za-z0-9_-]{11})/);
-  return m ? m[1] : '';
-}
-
-async function pipedSearch(instance, q, signal) {
-  const res = await fetch(`${instance}/search?q=${encodeURIComponent(q)}&filter=videos`, { signal });
-  if (!res.ok) throw new Error('piped ' + res.status);
-  const data = await res.json();
-  return (data.items || []).map((x) => {
-    const vid = extractVideoId(x.url || x.videoId || '');
-    if (!vid) return null;
-    return {
-      videoId: vid,
-      title: x.title || '',
-      author: x.uploaderName || x.uploader || '',
-    };
-  }).filter(Boolean);
-}
-
-async function parallelSearch(q) {
-  const signal = AbortSignal.timeout(5000); // 5 seconds max timeout
-  const attempts = PIPED_INSTANCES.map((inst) => pipedSearch(inst, q, signal));
-  try {
-    // Ibalik ang pinaka-unang mag-succeed (Promise.any)
-    return await Promise.any(attempts);
-  } catch {
-    return []; // Kung lahat mag-fail, ibalik ang empty array
-  }
-}
-
-app.get('/api/search', rateLimit('search', 40), async (req, res) => {
-  const q = String(req.query.q || '').trim();
-  if (!q) return res.json({ results: [] });
-  
-  const results = await parallelSearch(q);
-  const NON_KARAOKE = /\b(official\s+(music\s+)?video|vevo|live\s+(at|in|performance|concert)|concert|music\s+video|official\s+audio)\b/i;
-  const KARAOKE_HINT = /\b(karaoke|ktv|minus\s*one|instrumental|backing\s*track|sing\s*along|lyrics)\b/i;
-  
-  // Salain para puro karaoke lang
-  const filtered = results.filter(x => KARAOKE_HINT.test(x.title) && !NON_KARAOKE.test(x.title));
-  res.json({ results: filtered.length > 0 ? filtered : results });
-});
-
-app.get('/api/recommend', rateLimit('search', 40), async (_req, res) => {
-  try {
-    const results = await parallelSearch('opm karaoke');
-    res.json({ results: results.slice(0, 10) });
-  } catch {
-    res.json({ results: [] });
-  }
-});
-
-// --- SOCKET.IO SETUP ---
-const httpServer = createServer(app);
-const io = new SocketIOServer(httpServer, { cors: corsOptions });
-
-function broadcastState(session) {
-  io.to('party:' + session.hostCode).emit('state', {
-    partyCode: session.partyCode,
-    queue: session.queue,
-    nowPlaying: session.nowPlaying,
-    history: session.history.slice(0, 20),
-  });
-}
-
-function advance(session, markHistory = true) {
-  if (session.nowPlaying && markHistory) {
-    session.history.unshift({ ...session.nowPlaying, playedAt: Date.now() });
-    session.history = session.history.slice(0, 100);
-  }
-  session.nowPlaying = null;
-  const next = session.queue.shift();
-  if (next) {
-    session.nowPlaying = next;
-    io.to('host:' + session.hostCode).emit('command', { type: 'play', song: next });
-  } else {
-    io.to('host:' + session.hostCode).emit('command', { type: 'stop' });
-  }
-  session.lastActivityAt = Date.now();
-  broadcastState(session);
-}
-
-function verifyAdminToken(token, hostCode) {
-  if (!token) return false;
-  const info = adminTokens.get(token);
-  if (!info || info.hostCode !== hostCode) return false;
-  if (Date.now() > info.expiresAt) { adminTokens.delete(token); return false; }
-  info.expiresAt = Date.now() + ADMIN_TOKEN_TTL;
-  return true;
-}
-
-io.on('connection', (socket) => {
-  socket.on('registerHost', ({ hostCode, partyCode }) => {
-    let session = null;
-    if (hostCode) session = sessions.get(String(hostCode));
-    else if (partyCode) {
-      const hc = partyIndex.get(String(partyCode).toUpperCase());
-      if (hc) session = sessions.get(hc);
+  <script src="/config.js?v=5"></script>
+  <style>
+    :root { --gold: #ffd700; --red: #ff2e55; --green: #4ade80; --purple: #a855f7; --bg: #0a0512; --card: #16101f; --dim: #8888a0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+    .logo { font-size: 64px; margin-bottom: 10px; animation: float 2.4s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    h1 { font-size: 32px; font-weight: 900; margin-bottom: 8px; background: linear-gradient(135deg, var(--gold), var(--red)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; }
+    .subtitle { color: var(--dim); font-size: 14px; margin-bottom: 16px; max-width: 340px; line-height: 1.6; }
+    
+    .free-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; margin-bottom: 24px; background: linear-gradient(135deg, rgba(74,222,128,0.12), rgba(255,215,0,0.08)); border: 1.5px solid rgba(74,222,128,0.4); border-radius: 24px; font-size: 12px; font-weight: 800; color: #fff; letter-spacing: 0.3px; box-shadow: 0 4px 20px rgba(74,222,128,0.15); }
+    .free-badge .pill-icon { font-size: 15px; }
+    .free-badge .pill-tag { color: var(--green); text-transform: uppercase; font-size: 10px; letter-spacing: 1.5px; padding: 2px 8px; background: rgba(74,222,128,0.15); border-radius: 10px; }
+    
+    .stats-bar { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; justify-content: center; }
+    .stat-chip { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; font-size: 13px; font-weight: 700; color: #fff; transition: all 0.3s; }
+    .stat-chip.highlight { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.08); }
+    .stat-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1; box-shadow:0 0 8px var(--green);} 50%{opacity:0.4; box-shadow:0 0 4px var(--green);} }
+    .stat-chip .stat-icon { font-size: 14px; }
+    .stat-chip .stat-label { color: var(--dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-chip .stat-num { font-variant-numeric: tabular-nums; min-width: 12px; display: inline-block; }
+    
+    .btn { padding: 16px 32px; border: none; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; color: #fff; margin: 6px; transition: transform 0.15s, opacity 0.2s; width: 100%; max-width: 340px; -webkit-appearance: none; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-start { background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 6px 24px rgba(34, 197, 94, 0.35); }
+    .btn-join { background: linear-gradient(135deg, var(--red), #ff0044); box-shadow: 0 6px 24px rgba(255, 46, 85, 0.35); }
+    
+    .btn-pwa { background: linear-gradient(135deg, var(--purple), #7e22ce); box-shadow: 0 6px 24px rgba(168, 85, 247, 0.35); margin-top: 10px; display: none; }
+    .btn-pwa.show { display: inline-flex; }
+    
+    .tv-note { margin-top: 20px; margin-bottom: 24px; padding: 16px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; max-width: 340px; width: 100%; font-size: 12px; color: #a0a0b0; line-height: 1.5; text-align: center; }
+    .tv-note b { color: #fff; display: block; margin-bottom: 4px; }
+    
+    .result-card { margin-top: 28px; padding: 24px; background: var(--card); border: 1px solid rgba(255, 215, 0, 0.25); border-radius: 20px; max-width: 420px; width: 100%; display: none; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); }
+    .result-card.show { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+    .result-card h2 { font-size: 18px; margin-bottom: 16px; color: var(--gold); }
+    .label { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 2px; margin-top: 16px; font-weight: 700; }
+    .code-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 36px; font-weight: 900; color: var(--gold); letter-spacing: 8px; padding: 16px; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.2); border-radius: 12px; margin: 8px 0; }
+    .pw-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; font-weight: 800; color: #fff; padding: 12px; background: rgba(255, 46, 85, 0.08); border: 1px solid rgba(255, 46, 85, 0.25); border-radius: 12px; margin-top: 6px; }
+    .warning-box { font-size: 12px; color: var(--gold); margin-top: 16px; line-height: 1.5; padding: 12px; background: rgba(255, 215, 0, 0.1); border: 1px solid rgba(255, 215, 0, 0.3); border-radius: 10px; }
+    .result-card button { margin-top: 12px; width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; color: #fff; transition: opacity 0.2s; -webkit-appearance: none; }
+    .result-card button:active { transform: scale(0.98); }
+    .btn-open-host { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .btn-copy { background: #2a1a1a; border: 1px solid #444; margin-top: 8px; }
+    
+    .support-card { margin-top: 40px; padding: 24px 20px; background: linear-gradient(180deg, rgba(255,215,0,0.06) 0%, rgba(10,5,18,0.4) 100%); border: 1px solid rgba(255,215,0,0.22); border-radius: 20px; max-width: 420px; width: 100%; text-align: center; }
+    .support-title { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 0.5px; margin-bottom: 10px; }
+    .support-text { font-size: 12px; line-height: 1.7; color: #c0c0d0; margin-bottom: 18px; }
+    .support-text b { color: #fff; }
+    .support-qr-grid { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .support-qr-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .support-qr-wrap { display: inline-block; padding: 8px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
+    .support-qr { display: block; width: 110px; height: 110px; border-radius: 6px; object-fit: contain; }
+    .support-qr-label { font-size: 10px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; }
+    @media (max-width: 420px) {
+      .support-qr { width: 92px; height: 92px; }
+      .support-qr-grid { gap: 8px; }
     }
-    if (!session) return socket.emit('hostRejected');
+    .support-hint { font-size: 11px; color: var(--dim); font-style: italic; line-height: 1.5; }
+    .support-thanks { margin-top: 14px; font-size: 11px; color: #a0a0b0; letter-spacing: 0.3px; }
+    .support-thanks b { color: var(--gold); }
     
-    socket.data.role = 'host';
-    socket.data.hostCode = session.hostCode;
-    socket.join('party:' + session.hostCode);
-    socket.join('host:' + session.hostCode);
+    .footer { margin-top: 36px; padding: 24px 20px 20px; border-top: 1px solid rgba(255, 255, 255, 0.06); text-align: center; font-size: 12px; color: #666; letter-spacing: 0.5px; line-height: 1.9; max-width: 420px; width: 100%; }
+    .footer b { color: var(--gold); font-weight: 800; }
+    .footer .no-ads { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; background: rgba(74,222,128,0.08); border: 1px solid rgba(74,222,128,0.3); border-radius: 20px; font-size: 10px; font-weight: 700; color: var(--green); letter-spacing: 0.5px; text-transform: uppercase; }
+    .faq-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 20px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; text-decoration: none; font-size: 13px; font-weight: 700; transition: all 0.15s; }
+    .faq-btn:hover { border-color: var(--gold); background: rgba(255,215,0,0.06); }
     
-    socket.emit('state', {
-      partyCode: session.partyCode,
-      queue: session.queue,
-      nowPlaying: session.nowPlaying,
-      history: session.history.slice(0, 20),
+    .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-bg.show { display: flex; }
+    .modal { background: var(--card); padding: 24px; border-radius: 20px; max-width: 360px; width: 100%; border: 1px solid #333; }
+    .modal h3 { margin-bottom: 16px; font-size: 18px; }
+    .modal input { width: 100%; padding: 16px; font-size: 22px; text-align: center; background: #1e1630; color: #fff; border: 2px solid #333; border-radius: 12px; letter-spacing: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; margin-bottom: 12px; font-weight: 800; -webkit-appearance: none; }
+    .modal input:focus { outline: none; border-color: var(--gold); }
+    .modal button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; color: #fff; margin-top: 8px; -webkit-appearance: none; }
+    .modal .btn-go { background: linear-gradient(135deg, var(--red), #ff0044); }
+    .modal .btn-cancel { background: #1e1630; border: 1px solid #333; }
+  </style>
+</head>
+<body>
+  <div class="logo">🎤</div>
+  <h1>VIDEoke YT</h1>
+  <div class="subtitle">Start your own karaoke party or join one</div>
+
+  <div class="free-badge">
+    <span class="pill-icon">🎉</span>
+    <span class="pill-tag">FREE</span>
+    <span>No fees · No ads · No signup · Anyone can use it</span>
+  </div>
+
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-chip" id="chipOnline">
+      <span class="stat-dot"></span>
+      <span class="stat-num" id="statOnline">—</span>
+      <span class="stat-label">online</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-icon">🎉</span>
+      <span class="stat-num" id="statParties">—</span>
+      <span class="stat-label">parties</span>
+    </div>
+    <div class="stat-chip">
+      <span class="stat-icon">👥</span>
+      <span class="stat-num" id="statVisitors">—</span>
+      <span class="stat-label">visitors</span>
+    </div>
+  </div>
+
+  <!-- PWA INSTALL BUTTON -->
+  <button id="installBtn" class="btn btn-pwa" style="display: none;">📲 Install VIDEoke (Home)</button>
+
+  <button class="btn btn-start" id="startBtn" onclick="createSession()">🎉 Start New Karaoke</button>
+  <button class="btn btn-join" onclick="openJoinModal()">📱 Join a Party</button>
+
+  <!-- TV NOTE -->
+  <div class="tv-note">
+    <b>📺 Using a Smart TV?</b>
+    No need to download anything. Just open this website in your TV's web browser and tap "Start New Karaoke".
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <h2>🎉 Your Party is Ready!</h2>
+    <div class="label">Party Code</div>
+    <div class="code-box" id="displayPartyCode">------</div>
+    <div class="label">Admin Password</div>
+    <div class="pw-box" id="displayAdminPw">--------</div>
+    <div class="warning-box">
+      👆 <b>REMINDER:</b> When you open the Host Screen, tap the screen once to enable Auto-Play!
+    </div>
+    <button class="btn-open-host" onclick="openHostScreen()">📺 Open Host Screen on This Device</button>
+    <button class="btn-copy" onclick="copyToClipboard(currentSession.adminPassword)">📋 Copy Admin Password</button>
+    <button class="btn-copy" onclick="copyToClipboard(guestLink())">🔗 Copy Guest Link</button>
+  </div>
+
+  <div class="support-card">
+    <div class="support-title">💝 Support the Developer</div>
+    <div class="support-text">
+      VIDEoke YT is <b>100% free forever</b> — no fees, no ads, no paywalls, no signup. Anyone can start a party in seconds.
+      <br><br>
+      If this app made your karaoke night better, you're welcome to send a small thank-you tip. <b>Totally optional</b> — you can keep using it for free, always. 🙏
+    </div>
+
+    <div class="support-qr-grid">
+      <div class="support-qr-item">
+        <div class="support-qr-wrap">
+          <img src="/support-qr-gcash.png" alt="GCash QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
+        </div>
+        <div class="support-qr-label">💙 GCash</div>
+      </div>
+      <div class="support-qr-item">
+        <div class="support-qr-wrap">
+          <img src="/support-qr-maya.png" alt="Maya QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
+        </div>
+        <div class="support-qr-label">💚 Maya</div>
+      </div>
+      <div class="support-qr-item">
+        <div class="support-qr-wrap">
+          <img src="/support-qr-palawanpay.png" alt="PalawanPay QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
+        </div>
+        <div class="support-qr-label">💜 PalawanPay</div>
+      </div>
+    </div>
+
+    <div class="support-hint">📱 Scan any QR with your phone camera</div>
+    <div class="support-thanks">Every tip keeps the servers running. <b>Thank you! 🎤</b></div>
+  </div>
+
+  <div class="footer">
+    <div style="font-size:14px; color:#8888a0; font-weight:700; letter-spacing:1px; margin-bottom:8px;">🎤 VIDEoke YT</div>
+    <div>Created with <span style="color:var(--red)">❤️</span> by <b>Steve</b></div>
+    <div class="no-ads">✅ 0 ads · 0 trackers · Always free</div>
+    <div>
+      <a class="faq-btn" href="/faq">❓ FAQ &amp; About</a>
+    </div>
+    <div style="margin-top:8px; font-size:10px; opacity:0.55; letter-spacing:1px; text-transform:uppercase;">© <span id="copyrightYear"></span> · All rights reserved</div>
+  </div>
+
+  <div class="modal-bg" id="joinModal">
+    <div class="modal">
+      <h3>📱 Join a Party</h3>
+      <input type="text" id="joinCodeInput" placeholder="ABC123" maxlength="6" autocomplete="off">
+      <button class="btn-go" onclick="submitJoinCode()">Join Party</button>
+      <button class="btn-cancel" onclick="closeJoinModal()">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    // ✅ FIX: Solid Fallback sa Render imbes na localhost
+    const API = (window.VIDEOKE_CONFIG?.BACKEND_URL) || 'https://videoke.onrender.com';
+    let currentSession = null;
+
+    // --- PWA INSTALL LOGIC (HOME) ---
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      installBtn.style.display = 'none';
+    } else {
+      installBtn.style.display = 'inline-flex';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-flex';
     });
-  });
 
-  socket.on('registerGuest', ({ partyCode }) => {
-    const hc = partyIndex.get(String(partyCode || '').toUpperCase());
-    if (!hc) return socket.emit('guestRejected');
-    
-    socket.data.role = 'guest';
-    socket.data.hostCode = hc;
-    socket.join('party:' + hc);
-    
-    const s = sessions.get(hc);
-    socket.emit('state', { partyCode: s.partyCode, queue: s.queue, nowPlaying: s.nowPlaying, history: s.history });
-  });
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installBtn.style.display = 'none';
+        deferredPrompt = null;
+      } else {
+        if (/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream) {
+          alert("📱 To install on iPhone:\n1. Tap the 'Share' button at the bottom.\n2. Scroll down and tap 'Add to Home Screen'.");
+        } else {
+          alert("📱 To install:\n1. Tap the browser menu (3 dots).\n2. Select 'Install App' or 'Add to Home Screen'.");
+        }
+      }
+    });
 
-  socket.on('addSong', ({ videoId, title, singer, duetPart }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (!session) return;
-    const song = { id: session.nextSongId++, videoId, title, singer, duetPart, addedAt: Date.now() };
-    session.queue.push(song);
-    if (!session.nowPlaying) advance(session, false);
-    else broadcastState(session);
-  });
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+    });
 
-  socket.on('songEnded', () => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session) advance(session, true);
-  });
-
-  socket.on('videoFailed', ({ videoId }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session && session.nowPlaying?.videoId === videoId) advance(session, false);
-  });
-
-  socket.on('skip', ({ adminToken }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) advance(session, true);
-  });
-
-  socket.on('pause', ({ adminToken }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) io.to('host:' + session.hostCode).emit('command', { type: 'pause' });
-  });
-
-  socket.on('resume', ({ adminToken }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) io.to('host:' + session.hostCode).emit('command', { type: 'resume' });
-  });
-
-  socket.on('removeSong', ({ songId, adminToken }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
-      session.queue = session.queue.filter(q => q.id !== songId);
-      broadcastState(session);
+    function guestLink() {
+      if (!currentSession) return '';
+      return window.location.origin + '/remote?party=' + encodeURIComponent(currentSession.partyCode);
     }
-  });
 
-  socket.on('moveSong', ({ songId, direction, adminToken }) => {
-    const session = sessions.get(socket.data.hostCode);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
-      const idx = session.queue.findIndex(q => q.id === songId);
-      if (idx > -1) {
-        const [item] = session.queue.splice(idx, 1);
-        const newIdx = direction === 'up' ? Math.max(0, idx - 1) : Math.min(session.queue.length, idx + 1);
-        session.queue.splice(newIdx, 0, item);
-        broadcastState(session);
+    async function loadStats() {
+      try {
+        const r = await fetch(API + '/api/stats', { signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return;
+        const data = await r.json();
+        const online = data.onlineVisitors ?? data.onlineNow ?? 0;
+        document.getElementById('statOnline').textContent   = online;
+        document.getElementById('statParties').textContent  = data.activeParties ?? 0;
+        document.getElementById('statVisitors').textContent = data.totalVisitors ?? data.uniqueVisitors ?? 0;
+        document.getElementById('chipOnline').classList.toggle('highlight', online > 0);
+      } catch (e) {}
+    }
+
+    async function createSession() {
+      const btn = document.getElementById('startBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Creating...';
+      try {
+        const res = await fetch(API + '/api/session/create', { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || ('HTTP ' + res.status));
+        }
+        currentSession = await res.json();
+        localStorage.setItem('videoke:lastSession', JSON.stringify(currentSession));
+        document.getElementById('displayPartyCode').textContent = currentSession.partyCode;
+        document.getElementById('displayAdminPw').textContent = currentSession.adminPassword;
+        document.getElementById('resultCard').classList.add('show');
+        btn.textContent = '✓ Session Active';
+        btn.disabled = false;
+        btn.onclick = openHostScreen;
+        document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        loadStats();
+      } catch (e) {
+        alert('❌ ' + e.message);
+        btn.disabled = false;
+        btn.textContent = '🎉 Start New Karaoke';
       }
     }
-  });
-});
 
-httpServer.listen(PORT, HOST, () => {
-  console.log(`🎤 Videoke backend listening on ${HOST}:${PORT}`);
-});
+    function openHostScreen() {
+      if (!currentSession?.hostCode) return;
+      window.location.href = '/host?session=' + encodeURIComponent(currentSession.hostCode);
+    }
+
+    function copyToClipboard(text) {
+      if (!text) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert('✓ Copied to clipboard!'));
+      } else {
+        prompt('Copy this:', text);
+      }
+    }
+
+    function openJoinModal() {
+      document.getElementById('joinModal').classList.add('show');
+      setTimeout(() => document.getElementById('joinCodeInput').focus(), 100);
+    }
+    function closeJoinModal() { document.getElementById('joinModal').classList.remove('show'); }
+    function submitJoinCode() {
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (code.length !== 6) return alert('Party code must be 6 characters.');
+      window.location.href = '/remote?party=' + encodeURIComponent(code);
+    }
+    document.getElementById('joinCodeInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitJoinCode();
+    });
+    document.getElementById('joinCodeInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    });
+
+    (async () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('videoke:lastSession') || 'null');
+        if (!saved) return;
+        const res = await fetch(API + '/api/host/verify?host=' + encodeURIComponent(saved.hostCode));
+        const data = await res.json();
+        if (data.valid) {
+          currentSession = saved;
+          document.getElementById('displayPartyCode').textContent = saved.partyCode;
+          document.getElementById('displayAdminPw').textContent = saved.adminPassword || '(password unavailable — check host screen)';
+          document.getElementById('resultCard').classList.add('show');
+          const btn = document.getElementById('startBtn');
+          btn.textContent = '✓ Session Active';
+          btn.disabled = false;
+          btn.onclick = openHostScreen;
+        } else {
+          localStorage.removeItem('videoke:lastSession');
+        }
+      } catch {}
+    })();
+
+    loadStats();
+    setInterval(loadStats, 15000);
+
+    document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
