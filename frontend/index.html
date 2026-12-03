@@ -56,7 +56,7 @@ function uniquePartyCode() {
 // Express Setup
 const app = express();
 
-// ✅ CORS FIX: Payagan lahat ng origins para gumana ang Vercel
+// ✅ CORS FIX
 const corsOptions = {
   origin: true, 
   credentials: true,
@@ -77,7 +77,21 @@ app.use((req, _res, next) => {
   next();
 });
 
-// API Routes
+// Rate Limiter (Anti-spam)
+function rateLimit(endpoint, maxPerMin) {
+  return (req, res, next) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = `${ip}:${endpoint}`;
+    const now = Date.now();
+    let b = rateBuckets.get(key);
+    if (!b || now > b.reset) { b = { count: 0, reset: now + 60_000 }; rateBuckets.set(key, b); }
+    b.count++;
+    if (b.count > maxPerMin) return res.status(429).json({ error: 'Too many requests' });
+    next();
+  };
+}
+
+// --- API ROUTES ---
 app.get('/health', (_req, res) => res.json({ ok: true, uptime: process.uptime() }));
 
 app.get('/api/stats', (_req, res) => {
@@ -93,7 +107,7 @@ app.get('/api/stats', (_req, res) => {
   });
 });
 
-app.post('/api/session/create', (_req, res) => {
+app.post('/api/session/create', rateLimit('create', 5), (_req, res) => {
   const partyCode = uniquePartyCode();
   const hostCode = randHostCode();
   const adminPassword = randCode(8);
@@ -110,7 +124,7 @@ app.post('/api/session/create', (_req, res) => {
   res.json({ hostCode, partyCode, adminPassword });
 });
 
-app.get('/api/host/verify', (req, res) => {
+app.get('/api/host/verify', rateLimit('verify', 30), (req, res) => {
   const hc = String(req.query.host || '');
   const session = sessions.get(hc);
   if (!session) return res.status(404).json({ valid: false });
@@ -123,7 +137,7 @@ app.get('/api/host/verify', (req, res) => {
   res.json({ valid: true, partyCode: session.partyCode, token, adminPassword });
 });
 
-app.get('/api/verify-party', (req, res) => {
+app.get('/api/verify-party', rateLimit('verify', 60), (req, res) => {
   const code = String(req.query.code || '').toUpperCase();
   const hc = partyIndex.get(code);
   if (!hc) return res.json({ valid: false });
@@ -131,13 +145,13 @@ app.get('/api/verify-party', (req, res) => {
   res.json({ valid: true, partyCode: code });
 });
 
-app.get('/api/favorites', (req, res) => {
+app.get('/api/favorites', rateLimit('verify', 60), (req, res) => {
   const hc = partyIndex.get(String(req.query.party || '').toUpperCase());
   if (!hc) return res.json({ favorites: [] });
   res.json({ favorites: sessions.get(hc).favorites });
 });
 
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', rateLimit('login', 10), (req, res) => {
   const { partyCode, password } = req.body || {};
   const hc = partyIndex.get(String(partyCode).toUpperCase());
   if (!hc) return res.status(404).json({ error: 'Party not found' });
@@ -154,37 +168,73 @@ app.post('/api/admin/ping', (req, res) => {
   const token = req.headers['x-admin-token'];
   const info = adminTokens.get(token);
   if (!info || Date.now() > info.expiresAt) return res.status(401).json({ valid: false });
+  info.expiresAt = Date.now() + ADMIN_TOKEN_TTL; // Refresh
   res.json({ valid: true });
 });
 
-// Search API
-app.get('/api/search', async (req, res) => {
+// --- UPGRADED SEARCH API (Multi-Instance Parallel Fallback) ---
+const PIPED_INSTANCES = [
+  'https://pipedapi.kavin.rocks',
+  'https://pipedapi.adminforge.de',
+  'https://pipedapi.leptons.xyz',
+  'https://piped-api.lunar.icu'
+];
+
+function extractVideoId(urlOrId) {
+  if (!urlOrId) return '';
+  const m = String(urlOrId).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/watch\?v=)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
+async function pipedSearch(instance, q, signal) {
+  const res = await fetch(`${instance}/search?q=${encodeURIComponent(q)}&filter=videos`, { signal });
+  if (!res.ok) throw new Error('piped ' + res.status);
+  const data = await res.json();
+  return (data.items || []).map((x) => {
+    const vid = extractVideoId(x.url || x.videoId || '');
+    if (!vid) return null;
+    return {
+      videoId: vid,
+      title: x.title || '',
+      author: x.uploaderName || x.uploader || '',
+    };
+  }).filter(Boolean);
+}
+
+async function parallelSearch(q) {
+  const signal = AbortSignal.timeout(5000); // 5 seconds max timeout
+  const attempts = PIPED_INSTANCES.map((inst) => pipedSearch(inst, q, signal));
+  try {
+    // Ibalik ang pinaka-unang mag-succeed (Promise.any)
+    return await Promise.any(attempts);
+  } catch {
+    return []; // Kung lahat mag-fail, ibalik ang empty array
+  }
+}
+
+app.get('/api/search', rateLimit('search', 40), async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (!q) return res.json({ results: [] });
-  try {
-    const r = await fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q)}&filter=videos`);
-    const d = await r.json();
-    const results = (d.items || []).map(x => {
-      const match = String(x.url).match(/(?:v=)([A-Za-z0-9_-]{11})/);
-      return match ? { videoId: match[1], title: x.title, author: x.uploaderName } : null;
-    }).filter(Boolean);
-    res.json({ results });
-  } catch { res.json({ results: [] }); }
+  
+  const results = await parallelSearch(q);
+  const NON_KARAOKE = /\b(official\s+(music\s+)?video|vevo|live\s+(at|in|performance|concert)|concert|music\s+video|official\s+audio)\b/i;
+  const KARAOKE_HINT = /\b(karaoke|ktv|minus\s*one|instrumental|backing\s*track|sing\s*along|lyrics)\b/i;
+  
+  // Salain para puro karaoke lang
+  const filtered = results.filter(x => KARAOKE_HINT.test(x.title) && !NON_KARAOKE.test(x.title));
+  res.json({ results: filtered.length > 0 ? filtered : results });
 });
 
-app.get('/api/recommend', async (req, res) => {
+app.get('/api/recommend', rateLimit('search', 40), async (_req, res) => {
   try {
-    const r = await fetch(`https://pipedapi.kavin.rocks/search?q=opm+karaoke&filter=videos`);
-    const d = await r.json();
-    const results = (d.items || []).slice(0, 10).map(x => {
-      const match = String(x.url).match(/(?:v=)([A-Za-z0-9_-]{11})/);
-      return match ? { videoId: match[1], title: x.title, author: x.uploaderName } : null;
-    }).filter(Boolean);
-    res.json({ results });
-  } catch { res.json({ results: [] }); }
+    const results = await parallelSearch('opm karaoke');
+    res.json({ results: results.slice(0, 10) });
+  } catch {
+    res.json({ results: [] });
+  }
 });
 
-// Socket.IO Setup
+// --- SOCKET.IO SETUP ---
 const httpServer = createServer(app);
 const io = new SocketIOServer(httpServer, { cors: corsOptions });
 
