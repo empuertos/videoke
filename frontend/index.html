@@ -1,130 +1,319 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a0512">
-  <title>VIDEoke YT — Free Karaoke</title>
-  <script src="/config.js?v=4"></script>
-  <style>
-    :root { --gold:#ffd700; --red:#ff2e55; --green:#4ade80; --bg:#0a0512; --card:#16101f; --dim:#8888a0; --border:rgba(255,255,255,0.08); }
-    * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-    body { background:var(--bg); color:#fff; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:24px 16px; line-height:1.5; }
-    .hero { text-align:center; margin-bottom:24px; margin-top:20px; }
-    .hero .icon { font-size:64px; margin-bottom:8px; }
-    .hero h1 { font-size:36px; font-weight:900; background:linear-gradient(135deg,var(--gold),var(--red)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-    .hero p { color:var(--dim); font-size:15px; }
-    .stats-container { display:flex; gap:10px; margin-bottom:28px; width:100%; max-width:400px; }
-    .stat-box { flex:1; background:var(--card); border:1px solid var(--border); padding:10px; border-radius:16px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; font-weight:700; color:var(--dim); }
-    .stat-box .val { color:#fff; font-family:monospace; }
-    .actions { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin-bottom:32px; }
-    .btn { width:100%; padding:16px; border-radius:16px; border:none; font-size:16px; font-weight:800; color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:0.2s; }
-    .btn-start { background:linear-gradient(135deg,#10b981,#059669); }
-    .btn-join { background:linear-gradient(135deg,var(--red),#e11d48); }
-    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:9999; display:none; align-items:center; justify-content:center; padding:20px; }
-    .modal-overlay.active { display:flex; }
-    .modal { background:var(--card); width:100%; max-width:360px; border-radius:24px; padding:24px; border:1px solid var(--gold); text-align:center; }
-    .modal h3 { font-size:20px; color:var(--gold); margin-bottom:12px; }
-    .modal input { width:100%; padding:16px; text-align:center; font-size:24px; font-family:monospace; letter-spacing:5px; background:rgba(0,0,0,0.5); border:2px solid var(--dim); color:#fff; border-radius:12px; margin-bottom:16px; outline:none; }
-    .cred-box { background:rgba(0,0,0,0.4); border-radius:12px; padding:16px; margin-bottom:20px; text-align:left; }
-    .cred-row { display:flex; justify-content:space-between; margin-bottom:8px; }
-    .cred-val { font-family:monospace; color:var(--gold); font-weight:800; }
-  </style>
-</head>
-<body>
-  <div class="hero">
-    <div class="icon">🎤</div>
-    <h1>VIDEoke YT</h1>
-    <p>Start your own karaoke party or join one</p>
-  </div>
+import express from 'express';
+import { createServer } from 'node:http';
+import { Server as SocketIOServer } from 'socket.io';
+import cors from 'cors';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-  <div class="stats-container">
-    <div class="stat-box"><span class="dot" style="background:var(--green);width:8px;height:8px;border-radius:50%;"></span> <span class="val" id="stat-online">—</span> ONLINE</div>
-    <div class="stat-box">🎉 <span class="val" id="stat-parties">—</span> PARTIES</div>
-    <div class="stat-box">👥 <span class="val" id="stat-visitors">—</span> VISITORS</div>
-  </div>
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = '0.0.0.0';
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 
-  <div class="actions">
-    <button class="btn btn-start" id="startBtn" onclick="startKaraoke()">🎉 Start New Karaoke</button>
-    <button class="btn btn-join" onclick="document.getElementById('joinModal').classList.add('active')">📱 Join a Party</button>
-  </div>
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const ADMIN_TOKEN_TTL = 10 * 60 * 1000;
+const MAX_PARTIES = 300;
 
-  <!-- JOIN MODAL -->
-  <div class="modal-overlay" id="joinModal">
-    <div class="modal">
-      <h3>📱 Join a Party</h3>
-      <p style="font-size:13px; color:var(--dim); margin-bottom:16px;">Enter the 6-character code shown on the TV.</p>
-      <input type="text" id="partyCodeInput" placeholder="XXXXXX" maxlength="6" oninput="this.value=this.value.toUpperCase()">
-      <button class="btn btn-join" onclick="submitJoin()">Join Party</button>
-      <button class="btn" style="background:transparent;color:#888;margin-top:10px;" onclick="document.getElementById('joinModal').classList.remove('active')">Cancel</button>
-    </div>
-  </div>
+fs.mkdirSync(DATA_DIR, { recursive: true });
 
-  <!-- SESSION MODAL -->
-  <div class="modal-overlay" id="sessionModal">
-    <div class="modal">
-      <h3>🎉 Karaoke Started!</h3>
-      <div class="cred-box">
-        <div class="cred-row"><span>Party Code:</span><span class="cred-val" id="disp-party-code">------</span></div>
-        <div class="cred-row"><span>Admin Password:</span><span class="cred-val" id="disp-admin-pw">--------</span></div>
-      </div>
-      <button class="btn btn-start" onclick="openHostScreen()">📺 Open Host Screen</button>
-    </div>
-  </div>
+// Security
+const AES_KEY = crypto.createHash('sha256').update(process.env.ADMIN_SECRET || 'default_secret_videoke_123').digest();
+function encrypt(plain) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', AES_KEY, iv);
+  const enc = Buffer.concat([c.update(String(plain), 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), enc]).toString('base64');
+}
+function decrypt(payload) {
+  const buf = Buffer.from(payload, 'base64');
+  const iv = buf.subarray(0, 12), tag = buf.subarray(12, 28), enc = buf.subarray(28);
+  const d = crypto.createDecipheriv('aes-256-gcm', AES_KEY, iv);
+  d.setAuthTag(tag);
+  return Buffer.concat([d.update(enc), d.final()]).toString('utf8');
+}
 
-  <script>
-    const API_URL = window.VIDEOKE_CONFIG?.BACKEND_URL || 'https://videoke.onrender.com';
-    let currentHostCode = null;
+// State
+const sessions = new Map();
+const partyIndex = new Map();
+const adminTokens = new Map();
+const rateBuckets = new Map();
+const onlineMap = new Map();
+const allVisitors = new Set();
+let peakOnline = 0;
 
-    async function updateLiveStats() {
-      try {
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), 10000);
-        const res = await fetch(`${API_URL}/api/stats`, { signal: controller.signal });
-        clearTimeout(t);
-        const data = await res.json();
-        document.getElementById('stat-online').textContent = data.onlineVisitors || 0;
-        document.getElementById('stat-parties').textContent = data.activeParties || 0;
-        document.getElementById('stat-visitors').textContent = data.totalVisitors || 0;
-      } catch {
-        document.getElementById('stat-online').textContent = '0';
-        document.getElementById('stat-parties').textContent = '0';
-        document.getElementById('stat-visitors').textContent = '0';
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randCode = (n) => { let s = ''; const b = crypto.randomBytes(n); for (let i=0;i<n;i++) s += ALPHABET[b[i]%ALPHABET.length]; return s; };
+const randHostCode = () => crypto.randomBytes(9).toString('hex');
+const randToken = () => crypto.randomBytes(24).toString('hex');
+
+function uniquePartyCode() {
+  for (let i = 0; i < 30; i++) { const c = randCode(6); if (!partyIndex.has(c)) return c; }
+  return null;
+}
+
+// Express Setup
+const app = express();
+
+// ✅ CORS FIX: Payagan lahat ng origins para gumana ang Vercel
+const corsOptions = {
+  origin: true, 
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.use(express.json({ limit: '32kb' }));
+
+// Visitor tracking
+app.use((req, _res, next) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  onlineMap.set(ip, Date.now());
+  allVisitors.add(ip);
+  const now = Date.now();
+  let online = 0;
+  for (const t of onlineMap.values()) if (now - t < 5 * 60 * 1000) online++;
+  if (online > peakOnline) peakOnline = online;
+  next();
+});
+
+// API Routes
+app.get('/health', (_req, res) => res.json({ ok: true, uptime: process.uptime() }));
+
+app.get('/api/stats', (_req, res) => {
+  const now = Date.now();
+  let online = 0;
+  for (const t of onlineMap.values()) if (now - t < 5 * 60 * 1000) online++;
+  res.json({
+    onlineVisitors: online,
+    totalVisitors: allVisitors.size,
+    activeParties: sessions.size,
+    peakOnlineAllTime: peakOnline,
+    uptime: process.uptime(),
+  });
+});
+
+app.post('/api/session/create', (_req, res) => {
+  const partyCode = uniquePartyCode();
+  const hostCode = randHostCode();
+  const adminPassword = randCode(8);
+  
+  const session = {
+    hostCode, partyCode,
+    adminPasswordEnc: encrypt(adminPassword),
+    createdAt: Date.now(), lastActivityAt: Date.now(),
+    queue: [], history: [], favorites: [], nowPlaying: null, nextSongId: 1,
+  };
+  
+  sessions.set(hostCode, session);
+  partyIndex.set(partyCode, hostCode);
+  res.json({ hostCode, partyCode, adminPassword });
+});
+
+app.get('/api/host/verify', (req, res) => {
+  const hc = String(req.query.host || '');
+  const session = sessions.get(hc);
+  if (!session) return res.status(404).json({ valid: false });
+  
+  const adminPassword = decrypt(session.adminPasswordEnc);
+  const token = randToken();
+  adminTokens.set(token, { hostCode: hc, expiresAt: Date.now() + ADMIN_TOKEN_TTL });
+  session.lastActivityAt = Date.now();
+  
+  res.json({ valid: true, partyCode: session.partyCode, token, adminPassword });
+});
+
+app.get('/api/verify-party', (req, res) => {
+  const code = String(req.query.code || '').toUpperCase();
+  const hc = partyIndex.get(code);
+  if (!hc) return res.json({ valid: false });
+  sessions.get(hc).lastActivityAt = Date.now();
+  res.json({ valid: true, partyCode: code });
+});
+
+app.get('/api/favorites', (req, res) => {
+  const hc = partyIndex.get(String(req.query.party || '').toUpperCase());
+  if (!hc) return res.json({ favorites: [] });
+  res.json({ favorites: sessions.get(hc).favorites });
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const { partyCode, password } = req.body || {};
+  const hc = partyIndex.get(String(partyCode).toUpperCase());
+  if (!hc) return res.status(404).json({ error: 'Party not found' });
+  
+  const session = sessions.get(hc);
+  if (decrypt(session.adminPasswordEnc) !== password) return res.status(401).json({ error: 'Wrong password' });
+  
+  const token = randToken();
+  adminTokens.set(token, { hostCode: hc, expiresAt: Date.now() + ADMIN_TOKEN_TTL });
+  res.json({ token });
+});
+
+app.post('/api/admin/ping', (req, res) => {
+  const token = req.headers['x-admin-token'];
+  const info = adminTokens.get(token);
+  if (!info || Date.now() > info.expiresAt) return res.status(401).json({ valid: false });
+  res.json({ valid: true });
+});
+
+// Search API
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  if (!q) return res.json({ results: [] });
+  try {
+    const r = await fetch(`https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(q)}&filter=videos`);
+    const d = await r.json();
+    const results = (d.items || []).map(x => {
+      const match = String(x.url).match(/(?:v=)([A-Za-z0-9_-]{11})/);
+      return match ? { videoId: match[1], title: x.title, author: x.uploaderName } : null;
+    }).filter(Boolean);
+    res.json({ results });
+  } catch { res.json({ results: [] }); }
+});
+
+app.get('/api/recommend', async (req, res) => {
+  try {
+    const r = await fetch(`https://pipedapi.kavin.rocks/search?q=opm+karaoke&filter=videos`);
+    const d = await r.json();
+    const results = (d.items || []).slice(0, 10).map(x => {
+      const match = String(x.url).match(/(?:v=)([A-Za-z0-9_-]{11})/);
+      return match ? { videoId: match[1], title: x.title, author: x.uploaderName } : null;
+    }).filter(Boolean);
+    res.json({ results });
+  } catch { res.json({ results: [] }); }
+});
+
+// Socket.IO Setup
+const httpServer = createServer(app);
+const io = new SocketIOServer(httpServer, { cors: corsOptions });
+
+function broadcastState(session) {
+  io.to('party:' + session.hostCode).emit('state', {
+    partyCode: session.partyCode,
+    queue: session.queue,
+    nowPlaying: session.nowPlaying,
+    history: session.history.slice(0, 20),
+  });
+}
+
+function advance(session, markHistory = true) {
+  if (session.nowPlaying && markHistory) {
+    session.history.unshift({ ...session.nowPlaying, playedAt: Date.now() });
+    session.history = session.history.slice(0, 100);
+  }
+  session.nowPlaying = null;
+  const next = session.queue.shift();
+  if (next) {
+    session.nowPlaying = next;
+    io.to('host:' + session.hostCode).emit('command', { type: 'play', song: next });
+  } else {
+    io.to('host:' + session.hostCode).emit('command', { type: 'stop' });
+  }
+  session.lastActivityAt = Date.now();
+  broadcastState(session);
+}
+
+function verifyAdminToken(token, hostCode) {
+  if (!token) return false;
+  const info = adminTokens.get(token);
+  if (!info || info.hostCode !== hostCode) return false;
+  if (Date.now() > info.expiresAt) { adminTokens.delete(token); return false; }
+  info.expiresAt = Date.now() + ADMIN_TOKEN_TTL;
+  return true;
+}
+
+io.on('connection', (socket) => {
+  socket.on('registerHost', ({ hostCode, partyCode }) => {
+    let session = null;
+    if (hostCode) session = sessions.get(String(hostCode));
+    else if (partyCode) {
+      const hc = partyIndex.get(String(partyCode).toUpperCase());
+      if (hc) session = sessions.get(hc);
+    }
+    if (!session) return socket.emit('hostRejected');
+    
+    socket.data.role = 'host';
+    socket.data.hostCode = session.hostCode;
+    socket.join('party:' + session.hostCode);
+    socket.join('host:' + session.hostCode);
+    
+    socket.emit('state', {
+      partyCode: session.partyCode,
+      queue: session.queue,
+      nowPlaying: session.nowPlaying,
+      history: session.history.slice(0, 20),
+    });
+  });
+
+  socket.on('registerGuest', ({ partyCode }) => {
+    const hc = partyIndex.get(String(partyCode || '').toUpperCase());
+    if (!hc) return socket.emit('guestRejected');
+    
+    socket.data.role = 'guest';
+    socket.data.hostCode = hc;
+    socket.join('party:' + hc);
+    
+    const s = sessions.get(hc);
+    socket.emit('state', { partyCode: s.partyCode, queue: s.queue, nowPlaying: s.nowPlaying, history: s.history });
+  });
+
+  socket.on('addSong', ({ videoId, title, singer, duetPart }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (!session) return;
+    const song = { id: session.nextSongId++, videoId, title, singer, duetPart, addedAt: Date.now() };
+    session.queue.push(song);
+    if (!session.nowPlaying) advance(session, false);
+    else broadcastState(session);
+  });
+
+  socket.on('songEnded', () => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session) advance(session, true);
+  });
+
+  socket.on('videoFailed', ({ videoId }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session && session.nowPlaying?.videoId === videoId) advance(session, false);
+  });
+
+  socket.on('skip', ({ adminToken }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session && verifyAdminToken(adminToken, session.hostCode)) advance(session, true);
+  });
+
+  socket.on('pause', ({ adminToken }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session && verifyAdminToken(adminToken, session.hostCode)) io.to('host:' + session.hostCode).emit('command', { type: 'pause' });
+  });
+
+  socket.on('resume', ({ adminToken }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session && verifyAdminToken(adminToken, session.hostCode)) io.to('host:' + session.hostCode).emit('command', { type: 'resume' });
+  });
+
+  socket.on('removeSong', ({ songId, adminToken }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+      session.queue = session.queue.filter(q => q.id !== songId);
+      broadcastState(session);
+    }
+  });
+
+  socket.on('moveSong', ({ songId, direction, adminToken }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+      const idx = session.queue.findIndex(q => q.id === songId);
+      if (idx > -1) {
+        const [item] = session.queue.splice(idx, 1);
+        const newIdx = direction === 'up' ? Math.max(0, idx - 1) : Math.min(session.queue.length, idx + 1);
+        session.queue.splice(newIdx, 0, item);
+        broadcastState(session);
       }
     }
-    updateLiveStats();
-    setInterval(updateLiveStats, 15000);
+  });
+});
 
-    async function startKaraoke() {
-      const btn = document.getElementById('startBtn');
-      btn.textContent = '⏳ Creating...';
-      try {
-        const res = await fetch(`${API_URL}/api/session/create`, { method: 'POST' });
-        const data = await res.json();
-        currentHostCode = data.hostCode;
-        document.getElementById('disp-party-code').textContent = data.partyCode;
-        document.getElementById('disp-admin-pw').textContent = data.adminPassword;
-        document.getElementById('sessionModal').classList.add('active');
-      } catch {
-        alert('❌ Failed to create session.');
-      }
-      btn.textContent = '🎉 Start New Karaoke';
-    }
-
-    function openHostScreen() {
-      if (currentHostCode) window.location.href = `/host?session=${currentHostCode}`;
-    }
-
-    async function submitJoin() {
-      const code = document.getElementById('partyCodeInput').value.trim();
-      if (code.length !== 6) return alert('Invalid Code');
-      try {
-        const res = await fetch(`${API_URL}/api/verify-party?code=${code}`);
-        const data = await res.json();
-        if (data.valid) window.location.href = `/remote?party=${code}`;
-        else alert('❌ Party not found');
-      } catch { alert('❌ Connection error'); }
-    }
-  </script>
-</body>
-</html>
+httpServer.listen(PORT, HOST, () => {
+  console.log(`🎤 Videoke backend listening on ${HOST}:${PORT}`);
+});
