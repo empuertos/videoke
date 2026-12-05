@@ -174,10 +174,11 @@ app.post('/api/admin/ping', (req, res) => {
 
 // --- UPGRADED SEARCH API (Multi-Instance Parallel Fallback) ---
 const PIPED_INSTANCES = [
-  'https://pipedapi.kavin.rocks',
   'https://pipedapi.adminforge.de',
-  'https://pipedapi.leptons.xyz',
-  'https://piped-api.lunar.icu'
+  'https://pipedapi.drgns.space',
+  'https://api.piped.private.coffee',
+  'https://pipedapi.reallyaweso.me',
+  'https://pipedapi.leptons.xyz'
 ];
 
 function extractVideoId(urlOrId) {
@@ -202,13 +203,12 @@ async function pipedSearch(instance, q, signal) {
 }
 
 async function parallelSearch(q) {
-  const signal = AbortSignal.timeout(5000); // 5 seconds max timeout
+  const signal = AbortSignal.timeout(8000); // 8 seconds max timeout
   const attempts = PIPED_INSTANCES.map((inst) => pipedSearch(inst, q, signal));
   try {
-    // Ibalik ang pinaka-unang mag-succeed (Promise.any)
     return await Promise.any(attempts);
   } catch {
-    return []; // Kung lahat mag-fail, ibalik ang empty array
+    return []; 
   }
 }
 
@@ -220,7 +220,6 @@ app.get('/api/search', rateLimit('search', 40), async (req, res) => {
   const NON_KARAOKE = /\b(official\s+(music\s+)?video|vevo|live\s+(at|in|performance|concert)|concert|music\s+video|official\s+audio)\b/i;
   const KARAOKE_HINT = /\b(karaoke|ktv|minus\s*one|instrumental|backing\s*track|sing\s*along|lyrics)\b/i;
   
-  // Salain para puro karaoke lang
   const filtered = results.filter(x => KARAOKE_HINT.test(x.title) && !NON_KARAOKE.test(x.title));
   res.json({ results: filtered.length > 0 ? filtered : results });
 });
@@ -244,6 +243,7 @@ function broadcastState(session) {
     queue: session.queue,
     nowPlaying: session.nowPlaying,
     history: session.history.slice(0, 20),
+    favorites: session.favorites
   });
 }
 
@@ -293,6 +293,7 @@ io.on('connection', (socket) => {
       queue: session.queue,
       nowPlaying: session.nowPlaying,
       history: session.history.slice(0, 20),
+      favorites: session.favorites
     });
   });
 
@@ -305,7 +306,7 @@ io.on('connection', (socket) => {
     socket.join('party:' + hc);
     
     const s = sessions.get(hc);
-    socket.emit('state', { partyCode: s.partyCode, queue: s.queue, nowPlaying: s.nowPlaying, history: s.history });
+    socket.emit('state', { partyCode: s.partyCode, queue: s.queue, nowPlaying: s.nowPlaying, history: s.history, favorites: s.favorites });
   });
 
   socket.on('addSong', ({ videoId, title, singer, duetPart }) => {
@@ -361,6 +362,16 @@ io.on('connection', (socket) => {
         broadcastState(session);
       }
     }
+  });
+
+  socket.on('toggleFavorite', ({ videoId, title, singer }) => {
+    const session = sessions.get(socket.data.hostCode);
+    if (!session) return;
+    const idx = session.favorites.findIndex(f => f.videoId === videoId);
+    if (idx >= 0) session.favorites.splice(idx, 1);
+    else session.favorites.unshift({ videoId, title, singer, addedAt: Date.now() });
+    session.favorites = session.favorites.slice(0, 100);
+    broadcastState(session);
   });
 });
 
