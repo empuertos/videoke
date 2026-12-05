@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0512">
   <title>VIDEoke YT — Remote</title>
-  <script src="/config.js?v=8"></script>
+  <script src="/config.js?v=9"></script>
   <style>
     :root { --gold:#ffd700; --red:#ff2e55; --green:#4ade80; --bg:#0a0512; --card:#16101f; --card2:#1e1630; --dim:#8888a0; --border:rgba(255,255,255,0.08); }
     * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -282,6 +282,15 @@
     let currentPartyState = { queue: [], nowPlaying: null, history: [], favorites: [] };
     let pendingSongForDuet = null;
 
+    // ✅ FALLBACK: Mga sikat na kanta kung mag-fail ang backend
+    const FALLBACK_RECOMMENDATIONS = [
+      { videoId: '2tf1C12gD8k', title: 'Tadhana - Moira Dela Torre (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: 'b1kbLwvqugk', title: 'Ere - Juan Karlos (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: '1P9X5dA5R2M', title: 'Dandelions - Ruth B (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: '6Yc8wP1Q2r4', title: 'Ikaw Lang - Nobita (Karaoke)', author: 'Karaoke Hits' },
+      { videoId: 'P9C0yQ4X6Zk', title: 'Sana - Up Dharma Down (Karaoke)', author: 'Karaoke Hits' }
+    ];
+
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', () => {
       // Set Singer Name
@@ -361,12 +370,24 @@
 
     // --- SEARCH & RESERVE ---
     async function loadRecommendations() {
+      const list = document.getElementById('popularList');
+      list.innerHTML = '<div class="queue-empty">⏳ Loading songs...</div>';
+      
       try {
-        const res = await fetch(`${BACKEND_URL}/api/recommend`);
+        const res = await fetch(`${BACKEND_URL}/api/recommend`, { signal: AbortSignal.timeout(10000) });
         const data = await res.json();
-        renderSongList(data.results, 'popularList');
+        
+        let songs = data.results || [];
+        
+        // ✅ Kung walang nahanap ang backend, gamitin ang hardcoded fallback
+        if (songs.length === 0) {
+          songs = FALLBACK_RECOMMENDATIONS;
+        }
+        
+        renderSongList(songs, 'popularList');
       } catch (e) {
-        document.getElementById('popularList').innerHTML = '<div class="queue-empty">Failed to load recommendations. Check internet.</div>';
+        // ✅ Kung nag-timeout o nag-error ang connection, gamitin pa rin ang fallback
+        renderSongList(FALLBACK_RECOMMENDATIONS, 'popularList');
       }
     }
 
@@ -391,7 +412,6 @@
       }
     }
 
-    // ✅ IN-UPDATE: May Star (Favorites) at Add button na
     function renderSongList(songs, containerId, isFavoriteList = false) {
       const container = document.getElementById(containerId);
       if (!songs || songs.length === 0) {
@@ -416,11 +436,10 @@
       `).join('');
     }
 
-    // ✅ IN-UPDATE: Toggle Favorite logic
     function toggleFavorite(videoId, title, author) {
       socket.emit('toggleFavorite', { videoId, title, singer: author });
       showToast('⭐ Favorite updated');
-      setTimeout(loadFavorites, 500); // refresh Favs tab
+      setTimeout(loadFavorites, 500); 
     }
 
     // DUET DETECTION LOGIC
@@ -577,7 +596,7 @@
 
     function unlockControls() {
       document.querySelectorAll('.control-btn').forEach(btn => btn.classList.add('unlocked'));
-      updateQueue(currentPartyState.queue); // show admin buttons
+      updateQueue(currentPartyState.queue); 
     }
 
     function sendControl(action) {
