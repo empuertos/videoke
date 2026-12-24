@@ -632,19 +632,67 @@
       setTimeout(() => document.getElementById('unlockPw').focus(), 100);
     }
 
-    async function tryUnlock() {
-      const pw = document.getElementById('unlockPw').value;
-      if (!pw) return document.getElementById('unlockErr').textContent = 'Enter password';
-      if (!partyCode) return toast('Join a party first', 'error');
-      document.getElementById('unlockErr').textContent = 'Checking...';
+    // ================================================================
+    // === Admin login helper — sends ALL common field names so     ===
+    // === the backend can pick whichever it expects. Fixes 401     ===
+    // === "Wrong password" when the password is actually correct.  ===
+    // ================================================================
+    async function performAdminLogin(password) {
+      const trimmed = String(password || '').trim();
+      if (!trimmed) throw new Error('Enter password');
+      if (!partyCode) throw new Error('Join a party first');
+
+      const payload = {
+        party: partyCode,
+        partyCode: partyCode,
+        code: partyCode,
+        password: trimmed,
+      };
+
+      let r;
       try {
-        const r = await fetch(API + '/api/admin/login', {
+        r = await fetch(API + '/api/admin/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ party: partyCode, password: pw }),
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000),
         });
-        if (!r.ok) throw new Error(r.status === 401 ? 'Wrong password' : 'Server error ' + r.status);
-        const { token } = await r.json();
+      } catch (e) {
+        if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+          throw new Error('Request timed out. Check your connection.');
+        }
+        throw new Error('Network error: ' + (e && e.message ? e.message : 'unknown'));
+      }
+
+      if (!r.ok) {
+        let msg = `Server error ${r.status}`;
+        if (r.status === 401) msg = 'Wrong password';
+        else if (r.status === 400) msg = 'Bad request (missing party or password)';
+        else if (r.status === 404) msg = 'Admin endpoint missing on backend';
+        else if (r.status === 429) msg = 'Too many attempts. Try again later.';
+        else if (r.status >= 500) msg = 'Backend error ' + r.status;
+        try {
+          const data = await r.json();
+          if (data && data.error) msg = data.error;
+        } catch {}
+        throw new Error(msg);
+      }
+
+      let data;
+      try { data = await r.json(); }
+      catch { throw new Error('Invalid response from server'); }
+
+      if (!data || !data.token) throw new Error('Server did not return a token');
+      return data;
+    }
+
+    async function tryUnlock() {
+      const pw = document.getElementById('unlockPw').value;
+      if (!pw) { document.getElementById('unlockErr').textContent = 'Enter password'; return; }
+      if (!partyCode) { toast('Join a party first', 'error'); return; }
+      document.getElementById('unlockErr').textContent = 'Checking...';
+      try {
+        const { token } = await performAdminLogin(pw);
         adminToken = token;
         adminVerified = true;
         controlsUnlocked = true;
@@ -811,7 +859,8 @@
       const params = new URLSearchParams(window.location.search);
       const urlCode = params.get('party');
       const savedCode = localStorage.getItem('videoke:partyCode');
-      const codeToTry = ((urlCode || savedCode) || '').toUpperCase();
+      // FIX: trim whitespace from party code
+      const codeToTry = ((urlCode || savedCode) || '').trim().toUpperCase();
       if (!codeToTry) { showPartyGate(); return; }
       const valid = await verifyPartyCode(codeToTry);
       if (valid) {
@@ -1047,6 +1096,27 @@
       if (e.key === 'Enter') addYouTube();
     });
 
+    // ================================================================
+    // === FIX: emitAddSong — always includes `party` in the payload ===
+    // === so the backend knows which party the song belongs to,     ===
+    // === even if the socket's party association was lost on       ===
+    // === reconnect. Prevents silent "added but never played".     ===
+    // ================================================================
+    function emitAddSong(videoId, title, singer) {
+      if (!partyVerified || !partyCode) {
+        toast('🚫 You must join the party first.', 'error');
+        return false;
+      }
+      socket.emit('addSong', {
+        videoId: videoId,
+        title: title,
+        singer: singer,
+        party: partyCode,
+      });
+      if (navigator.vibrate) navigator.vibrate(20);
+      return true;
+    }
+
     async function addYouTube() {
       if (!partyVerified) return toast('🚫 You must join the party first.', 'error');
       const input = document.getElementById('ytUrl').value.trim();
@@ -1069,11 +1139,10 @@
       if (!title) title = `YouTube Video (${videoId})`;
       reserveBtn.disabled = false;
       reserveBtn.textContent = '➕ Reserve';
-      socket.emit('addSong', { videoId, title, singer });
+      if (!emitAddSong(videoId, title, singer)) return;
       document.getElementById('ytUrl').value = '';
       document.getElementById('ytPreview').classList.remove('show');
       previewVideoId = null; currentTitle = ''; currentAuthor = '';
-      if (navigator.vibrate) navigator.vibrate(20);
       toast('✓ Reserved: ' + title.substring(0, 40), 'success');
     }
 
@@ -1379,8 +1448,7 @@
     function addSongFromSearch(videoId, title, part, btn) {
       const singer = getSingerName();
       const displaySinger = part ? `${singer} (${part === 'boy' ? '👦 Boy' : '👧 Girl'})` : singer;
-      socket.emit('addSong', { videoId, title, singer: displaySinger });
-      if (navigator.vibrate) navigator.vibrate(20);
+      emitAddSong(videoId, title, displaySinger);
       if (btn) {
         btn.disabled = true;
         btn.textContent = '✓ Added';
@@ -1545,12 +1613,12 @@
     function quickAdd(videoId, title) {
       if (!partyVerified) return toast('🚫 Join the party first.', 'error');
       const singer = getSingerName();
-      socket.emit('addSong', { videoId, title, singer });
-      if (navigator.vibrate) navigator.vibrate(20);
+      if (!emitAddSong(videoId, title, singer)) return;
       toast('✓ ' + title.substring(0, 40));
     }
     function toggleFav(videoId, title) {
-      socket.emit('toggleFavorite', { videoId, title });
+      // FIX: include party in payload so backend can scope the favorite
+      socket.emit('toggleFavorite', { videoId, title, party: partyCode });
       if (navigator.vibrate) navigator.vibrate(10);
     }
 
@@ -1754,13 +1822,7 @@
       if (!pw) return toast('Enter password', 'error');
       if (!partyCode) return toast('Join a party first', 'error');
       try {
-        const r = await fetch(API + '/api/admin/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ party: partyCode, password: pw }),
-        });
-        if (!r.ok) throw new Error(r.status === 401 ? 'Wrong password' : 'Server error ' + r.status);
-        const { token, partyCode: pc } = await r.json();
+        const { token, partyCode: pc } = await performAdminLogin(pw);
         adminToken = token;
         adminVerified = true;
         localStorage.setItem('videoke:adminToken', token);
