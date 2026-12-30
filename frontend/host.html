@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,7 +28,7 @@
 
     #playerWrap.minimized { inset: auto; bottom: 20px; right: 20px; width: 320px; height: 180px; border-radius: 12px; border: 2px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 9000; cursor: pointer; background: #000; }
     #playerWrap.minimized #topBar, #playerWrap.minimized #miniQr, #playerWrap.minimized #connStatus, #playerWrap.minimized #ttsBtn, #playerWrap.minimized #fsBtn, #playerWrap.minimized #minBtn, #playerWrap.minimized #tapToPlayBtn { display: none !important; }
-    #restoreOverlay { display: none; position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; text-align: center; opacity: 0; transition: opacity 0.2s; flex-direction: column; gap: 6px; }
+    #restoreOverlay { display: none; position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,0.45); align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 800; text-align: center; opacity: 0.7; transition: opacity 0.2s; flex-direction: column; gap: 6px; }
     #playerWrap.minimized #restoreOverlay { display: flex; }
     #playerWrap.minimized #restoreOverlay:hover { opacity: 1; }
     #focusTrap { position:absolute; inset:0; z-index:1; outline:none; pointer-events:none; }
@@ -91,7 +92,7 @@
     #connDot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
     #connDot.offline { background:var(--red); box-shadow:0 0 8px var(--red); }
 
-    #hostGate { display:none; position:fixed; inset:0; z-index:9999; background:radial-gradient(ellipse at top,#2a0a1a,#0a0512); flex-direction:column; align-items:center; justify-content:center; padding:30px 20px; text-align:center; }
+    #hostGate { display:none; position:fixed; inset:0; z-index:10001; background:radial-gradient(ellipse at top,#2a0a1a,#0a0512); flex-direction:column; align-items:center; justify-content:center; padding:30px 20px; text-align:center; }
     #hostGate.show { display:flex; }
     #hostGate h2 { font-size:24px; font-weight:800; color:var(--gold); margin-bottom:8px; }
     #hostGate p { color:#a0a0b0; font-size:14px; margin-bottom:24px; max-width:340px; }
@@ -199,6 +200,9 @@
     let ytPlayer = null, ytReady = false;
     let currentVideoId = null;
     let currentSongId = null;
+    let pendingSong = null;
+    let watchdogTimer = null;
+    let autoplayCheckTimer = null;
     let hostCode = null, hostPartyCode = null;
     let lastQueueLen = -1;
     let hudFadeTimer = null;
@@ -294,7 +298,17 @@
       try {
         speechSynthesis.cancel();
         const title = (song.title || '').replace(/karaoke|instrumental|lyrics/gi, '').trim();
-        const u = new SpeechSynthesisUtterance(`Next up, ${song.singer}, singing ${title}.`);
+        let singer = String(song.singer || 'Guest');
+        let duetPart = '';
+        if (/\(.*boy\)/i.test(singer)) {
+          duetPart = ', singing the boy part';
+          singer = singer.replace(/\s*\([^)]*boy[^)]*\)/i, '');
+        } else if (/\(.*girl\)/i.test(singer)) {
+          duetPart = ', singing the girl part';
+          singer = singer.replace(/\s*\([^)]*girl[^)]*\)/i, '');
+        }
+        singer = singer.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim() || 'Guest';
+        const u = new SpeechSynthesisUtterance(`Next up, ${singer}${duetPart}, singing ${title}.`);
         u.rate = 1.0; u.pitch = 1.05;
         speechSynthesis.speak(u);
       } catch(e){}
@@ -315,10 +329,30 @@
     });
 
     socket.on('command', (cmd) => {
+      if (!cmd) return;
       if (cmd.type === 'play') playVideo(cmd.song);
       else if (cmd.type === 'pause' && ytReady) ytPlayer.pauseVideo();
       else if (cmd.type === 'resume' && ytReady) ytPlayer.playVideo();
       else if (cmd.type === 'stop') stopVideo();
+      else if (cmd.type === 'volume' && ytReady && ytPlayer.setVolume) {
+        const vol = Math.min(Math.max(Number(cmd.value) || 0, 0), 100);
+        try {
+          if (vol > 0 && ytPlayer.isMuted && ytPlayer.isMuted()) ytPlayer.unMute();
+          ytPlayer.setVolume(vol);
+        } catch {}
+      }
+    });
+
+    socket.on('partyChanged', ({ active } = {}) => {
+      if (active === false) {
+        stopVideo();
+        localStorage.removeItem('videoke:hostCode');
+        localStorage.removeItem('videoke:hostPartyCode');
+        hostCode = null;
+        hostPartyCode = null;
+        document.getElementById('hostGate').classList.add('show');
+        document.getElementById('hostGateErr').textContent = '🎉 Party ended by admin.';
+      }
     });
 
     socket.on('state', (s) => {
@@ -358,27 +392,78 @@
       document.getElementById('hostGateErr').textContent = '❌ Session expired.';
     });
 
+    function clearWatchdog() {
+      if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+      if (autoplayCheckTimer) { clearTimeout(autoplayCheckTimer); autoplayCheckTimer = null; }
+    }
+
+    function startWatchdog(videoId) {
+      clearWatchdog();
+      watchdogTimer = setTimeout(() => {
+        if (currentVideoId === videoId) {
+          try {
+            const st = ytPlayer && ytReady ? ytPlayer.getPlayerState() : -1;
+            if (st !== 1 && st !== 2) {
+              socket.emit('videoFailed', { videoId, partyCode: hostPartyCode });
+              stopVideo();
+            }
+          } catch {
+            socket.emit('videoFailed', { videoId, partyCode: hostPartyCode });
+            stopVideo();
+          }
+        }
+      }, 10000);
+    }
+
     // --- YOUTUBE IFRAME API ---
     function onYouTubeIframeAPIReady() {
       ytPlayer = new YT.Player('player', {
         height: '100%', width: '100%', videoId: '',
         playerVars: { autoplay: 1, controls: 0, modestbranding: 1, rel: 0, fs: 0, playsinline: 1, iv_load_policy: 3 },
         events: {
-          onReady: () => { ytReady = true; },
-          onStateChange: (e) => { 
-            if (e.data === 0 && currentVideoId) { socket.emit('songEnded'); stopVideo(); } 
-            if (e.data === 1) { resetHudVisibility(); }
+          onReady: () => {
+            ytReady = true;
+            if (pendingSong) {
+              const s = pendingSong.song;
+              const sync = pendingSong.isSync;
+              pendingSong = null;
+              playVideo(s, sync);
+            }
           },
-          onError: () => { if (currentVideoId) socket.emit('videoFailed', { videoId: currentVideoId }); stopVideo(); }
+          onStateChange: (e) => {
+            if (e.data === 0 && currentVideoId) {
+              clearWatchdog();
+              socket.emit('songEnded', { partyCode: hostPartyCode });
+              stopVideo();
+            } else if (e.data === 1) {
+              clearWatchdog();
+              document.getElementById('tapToPlayBtn').style.display = 'none';
+              resetHudVisibility();
+            } else if (e.data === 2) {
+              clearWatchdog();
+            } else if (e.data === 5 && currentVideoId) {
+              try { ytPlayer.playVideo(); } catch {}
+            }
+          },
+          onError: () => {
+            clearWatchdog();
+            if (currentVideoId) socket.emit('videoFailed', { videoId: currentVideoId, partyCode: hostPartyCode });
+            stopVideo();
+          }
         }
       });
     }
 
     // --- PLAYER LOGIC ---
     function playVideo(song, isSync = false) {
-      if (!ytReady || !song) return;
+      if (!song) return;
+      if (!ytReady) {
+        pendingSong = { song, isSync };
+        return;
+      }
       currentVideoId = song.videoId;
       currentSongId = song.id;
+      document.getElementById('tapToPlayBtn').style.display = 'none';
       
       document.getElementById('player').style.display = 'block';
       document.getElementById('miniQr').classList.add('show');
@@ -389,11 +474,23 @@
       tryAutoFullscreen();
       
       ytPlayer.loadVideoById(song.videoId);
-      setTimeout(() => { try { ytPlayer.playVideo(); } catch {} }, 800);
+      startWatchdog(song.videoId);
+      autoplayCheckTimer = setTimeout(() => {
+        if (!currentVideoId) return;
+        try {
+          ytPlayer.playVideo();
+          if (ytPlayer.getPlayerState() !== 1 && ytPlayer.getPlayerState() !== 3) {
+            document.getElementById('tapToPlayBtn').style.display = 'block';
+          }
+        } catch {}
+      }, 1500);
     }
 
     function stopVideo() {
+      clearWatchdog();
+      pendingSong = null;
       currentVideoId = null; currentSongId = null;
+      document.getElementById('tapToPlayBtn').style.display = 'none';
       if (ytPlayer && ytReady) ytPlayer.stopVideo();
       
       document.getElementById('player').style.display = 'none';
@@ -401,6 +498,24 @@
       showIdle();
       clearTimeout(hudFadeTimer);
     }
+
+    // --- KEYBOARD SHORTCUTS (P, S, F, M) ---
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+      if (k === 'p' && ytPlayer && ytReady && currentVideoId) {
+        const st = ytPlayer.getPlayerState();
+        if (st === 1) ytPlayer.pauseVideo();
+        else ytPlayer.playVideo();
+      } else if (k === 's' && currentVideoId) {
+        socket.emit('songEnded', { partyCode: hostPartyCode });
+        stopVideo();
+      } else if (k === 'f') {
+        toggleFullscreen();
+      } else if (k === 'm') {
+        toggleMinimize();
+      }
+    });
 
     function forcePlay() {
       if (ytPlayer && ytReady) ytPlayer.playVideo();
@@ -430,15 +545,15 @@
 
       try {
         if (isParty) {
-          const res = await fetch(`${API}/api/verify-party?code=${codeToTry}`);
+          const res = await fetch(`${API}/api/verify-party?code=${encodeURIComponent(codeToTry.toUpperCase())}`);
           const data = await res.json();
           if (!data.valid) throw new Error('Invalid');
-          hostPartyCode = data.partyCode;
+          hostPartyCode = data.partyCode || codeToTry.toUpperCase();
           localStorage.setItem('videoke:hostPartyCode', hostPartyCode);
           socket.emit('registerHost', { partyCode: hostPartyCode });
           updateQR(hostPartyCode);
         } else {
-          const res = await fetch(`${API}/api/host/verify?host=${codeToTry}`);
+          const res = await fetch(`${API}/api/host/verify?host=${encodeURIComponent(codeToTry)}`);
           const data = await res.json();
           if (!data.valid) throw new Error('Invalid');
           hostCode = codeToTry;
@@ -451,15 +566,26 @@
         }
         document.getElementById('hostGate').classList.remove('show');
       } catch (err) {
+        if (isParty) localStorage.removeItem('videoke:hostPartyCode');
+        else localStorage.removeItem('videoke:hostCode');
         document.getElementById('hostGate').classList.add('show');
+        document.getElementById('hostGateErr').textContent = '❌ Invalid or expired code.';
       }
     }
 
     async function submitHostCode() {
       const val = document.getElementById('hostCodeInput').value.trim();
-      if (!val) return;
-      window.location.href = val.length === 6 ? `/host?party=${val}` : `/host?session=${val}`;
+      if (!val) {
+        document.getElementById('hostGateErr').textContent = 'Please enter a code.';
+        return;
+      }
+      window.location.href = val.length === 6
+        ? `/host?party=${encodeURIComponent(val.toUpperCase())}`
+        : `/host?session=${encodeURIComponent(val)}`;
     }
+    document.getElementById('hostCodeInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitHostCode();
+    });
 
     function updateQR(code) {
       const url = location.origin + '/remote?party=' + code;
@@ -478,3 +604,4 @@
   </script>
 </body>
 </html>
+```
