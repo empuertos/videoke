@@ -259,26 +259,55 @@
       resNotifTimer = setTimeout(() => notif.classList.remove('show'), 5000);
     }
 
+    function isInFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
     // --- FIRST INTERACTION (AUTOPLAY) ---
-    function markFirstInteraction() {
-      if (firstInteractionDone) return;
-      firstInteractionDone = true;
-      document.getElementById('autoplayOverlay').style.display = 'none';
-      primeTTS();
-      if (currentVideoId && ytPlayer) ytPlayer.playVideo();
-      tryAutoFullscreen();
-      resetHudVisibility();
+    function markFirstInteraction(ev) {
+      const tag = ev && ev.target && ev.target.tagName;
+      const isControl = tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA';
+
+      if (!firstInteractionDone) {
+        firstInteractionDone = true;
+        // Call requestFullscreen FIRST inside the direct user gesture
+        tryAutoFullscreen();
+        document.getElementById('autoplayOverlay').style.display = 'none';
+        primeTTS();
+        if (currentVideoId && ytPlayer && ytReady) {
+          try { ytPlayer.playVideo(); } catch {}
+        }
+        resetHudVisibility();
+        return;
+      }
+
+      // If browser dropped fullscreen or guest triggered play remotely, any tap re-enters without refreshing
+      if (!isControl && !isInFullscreen()) {
+        tryAutoFullscreen();
+      }
+      if (currentVideoId && ytPlayer && ytReady) {
+        try {
+          if (ytPlayer.getPlayerState() === -1 || ytPlayer.getPlayerState() === 5) {
+            ytPlayer.playVideo();
+          }
+        } catch {}
+      }
     }
     ['click', 'touchstart', 'keydown'].forEach(e => document.addEventListener(e, markFirstInteraction, { passive: true }));
 
     // --- FULLSCREEN & MINIMIZE ---
     function tryAutoFullscreen() {
-      if (isIOS || document.fullscreenElement || !firstInteractionDone) return;
+      if (isIOS || isInFullscreen() || !firstInteractionDone) return;
       const wrap = document.getElementById('playerWrap');
       if (wrap.classList.contains('minimized')) return;
       const target = document.documentElement;
       const req = target.requestFullscreen || target.webkitRequestFullscreen;
-      if (req) req.call(target).catch(()=>{});
+      if (req) {
+        try {
+          const p = req.call(target);
+          if (p && typeof p.catch === 'function') p.catch(()=>{});
+        } catch {}
+      }
     }
 
     function toggleMinimize(e) {
