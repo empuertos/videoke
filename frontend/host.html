@@ -95,20 +95,22 @@
     #queueHud .q-song { font-size:10px; color:#a0a0b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #queueHud .q-empty { font-size:10px; color:#666; font-style:italic; }
 
-    #miniQr { position:absolute; bottom:max(68px,calc(env(safe-area-inset-bottom) + 60px)); left:max(14px,env(safe-area-inset-left)); z-index:400; display:none; flex-direction:row; align-items:center; gap:8px; padding:5px 12px 5px 5px; background:rgba(0,0,0,0.65); border:1.5px solid rgba(255,215,0,0.85); border-radius:10px; backdrop-filter:blur(6px); pointer-events:none; }
+    #miniQr { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); left:max(68px,calc(env(safe-area-inset-left) + 60px)); z-index:400; display:none; flex-direction:row; align-items:center; gap:8px; padding:4px 10px 4px 4px; background:rgba(0,0,0,0.65); border:1.5px solid rgba(255,215,0,0.85); border-radius:10px; backdrop-filter:blur(6px); pointer-events:none; }
     #miniQr.show { display:flex; }
     #miniQr img { width:42px; height:42px; border-radius:4px; background:#fff; padding:2px; }
     #miniQrCodeText { font-family:ui-monospace,monospace; font-size:13px; font-weight:800; color:var(--gold); letter-spacing:1px; }
     #miniQrHint { font-size:9px; color:#fff; font-weight:800; text-transform:uppercase; }
 
     #fsBtn, #minBtn, #ttsBtn { position:absolute; bottom:max(12px,env(safe-area-inset-bottom)); z-index:500; width:34px; height:34px; border-radius:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(10px); transition:all 0.2s; opacity:0.6; -webkit-appearance:none; }
+    #ttsBtn, #fsBtn { display:none; }
     #fsBtn { right:max(12px,env(safe-area-inset-right)); }
     #minBtn { right:max(54px,calc(env(safe-area-inset-right)+42px)); }
     #ttsBtn { right:max(96px,calc(env(safe-area-inset-right)+84px)); }
     #fsBtn:hover, #minBtn:hover, #ttsBtn:hover { opacity:1; background:rgba(255,215,0,0.9); color:#000; }
     #ttsBtn.off { opacity:0.2; }
 
-    #connStatus { position:absolute; bottom:14px; left:14px; z-index:60; padding:6px 14px; background:rgba(0,0,0,0.7); border-radius:14px; font-size:11px; display:flex; align-items:center; gap:5px; pointer-events:none; }
+    #connStatus { position:absolute; bottom:14px; left:68px; z-index:450; padding:6px 14px; background:rgba(0,0,0,0.8); border:1px solid rgba(255,46,85,0.6); border-radius:14px; font-size:11px; display:none; align-items:center; gap:5px; pointer-events:none; }
+    #connStatus.offline { display:flex; }
     #connDot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
     #connDot.offline { background:var(--red); box-shadow:0 0 8px var(--red); }
 
@@ -344,6 +346,7 @@
 
     // --- SOCKET EVENTS ---
     socket.on('connect', () => {
+      document.getElementById('connStatus').classList.remove('offline');
       document.getElementById('connDot').classList.remove('offline');
       document.getElementById('connText').textContent = 'Connected';
       if (hostCode) socket.emit('registerHost', { hostCode });
@@ -351,6 +354,7 @@
     });
 
     socket.on('disconnect', () => {
+      document.getElementById('connStatus').classList.add('offline');
       document.getElementById('connDot').classList.add('offline');
       document.getElementById('connText').textContent = 'Disconnected';
     });
