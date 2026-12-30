@@ -1,21 +1,21 @@
 # 🎤 VIDEoke YT
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
 **Modern multi-tenant YouTube-powered videoke (karaoke) system**
 
 Guests scan a QR code, search or paste YouTube links, and songs play automatically on the host screen.
 No downloads. No local files. 100% YouTube streaming.
 
-[![Made with Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.17-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-[![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express)](https://expressjs.com)
-[![Socket.IO](https://img.shields.io/badge/Socket.IO-4.x-010101?logo=socket.io)](https://socket.io)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](#-license)
-[![Free](https://img.shields.io/badge/100%25-Free%20Forever-success)](#-100-free--no-fees-no-ads-forever)
+[](https://nodejs.org)
+[](https://expressjs.com)
+[](https://socket.io)
+[](#-license)
+[](#-100-free--no-fees-no-ads-forever)
 
 Created with ❤️ by **Steve**
 
-</div>
+&lt;/div&gt;
 
 ---
 
@@ -32,32 +32,36 @@ Created with ❤️ by **Steve**
 - ✅ **Any device** — phone, tablet, laptop, smart TV
 - ✅ **Installable (PWA)** — add to home screen on Android and iOS
 
-If this app made your karaoke night better and you'd like to say thank you, you're welcome to send a small tip via **GCash**, **Maya**, or **PalawanPay**. **It's totally optional** — VIDEoke YT will always be free.
+If this app made your karaoke night better and you'd like to say thank you, you're welcome to send a small tip via **GCash**, **Maya**, **PalawanPay**, or **GoTyme**. **It's totally optional** — VIDEoke YT will always be free.
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="./frontend/support-qr-gcash.png" alt="GCash QR" width="180" /><br>
-      <b>💙 GCash</b>
-    </td>
-    <td align="center" width="33%">
-      <img src="./frontend/support-qr-maya.png" alt="Maya QR" width="180" /><br>
-      <b>💚 Maya</b>
-    </td>
-    <td align="center" width="33%">
-      <img src="./frontend/support-qr-palawanpay.png" alt="PalawanPay QR" width="180" /><br>
-      <b>💜 PalawanPay</b>
-    </td>
-  </tr>
-</table>
+&lt;table&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gcash.png&quot; alt=&quot;GCash QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💙 GCash&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-maya.png&quot; alt=&quot;Maya QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💚 Maya&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-palawanpay.png&quot; alt=&quot;PalawanPay QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💜 PalawanPay&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gotyme.png&quot; alt=&quot;GoTyme QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;🩵 GoTyme&lt;/b&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
 
 **📱 Scan any QR with your phone camera**
 
 💝 *Every tip keeps the servers running. Thank you!* 🙏
 
-</div>
+&lt;/div&gt;
 
 ---
 
@@ -84,7 +88,7 @@ If this app made your karaoke night better and you'd like to say thank you, you'
 
 ---
 
-<a id="overview"></a>
+&lt;a id=&quot;overview&quot;&gt;&lt;/a&gt;
 ## 🎯 Overview
 
 **VIDEoke YT** turns any TV or laptop into a full karaoke machine powered entirely by YouTube. Guests join with a 6-character party code or QR scan, browse the karaoke catalog, and reserve songs from their phones. The host screen plays them back-to-back, auto-skips broken videos, and announces each singer with an AI voice.
@@ -99,7 +103,7 @@ The system is **multi-tenant** — a single backend can host up to **300 simulta
 
 ---
 
-<a id="features"></a>
+&lt;a id=&quot;features&quot;&gt;&lt;/a&gt;
 ## ✨ Features
 
 ### 💝 Free Forever
@@ -107,7 +111,7 @@ The system is **multi-tenant** — a single backend can host up to **300 simulta
 - **100% free** — no fees, no ads, no paywall, no subscriptions
 - **No signup, no login** — scan a QR, pick a song, sing
 - **Anyone can use it** — any phone, any TV, anywhere
-- **Optional tips** — GCash, Maya, and PalawanPay QR codes on the landing page
+- **Optional tips** — GCash, Maya, PalawanPay, and GoTyme QR codes on the landing page
 - **Open source** — MIT licensed, self-host or fork freely
 - **No data collection** — no analytics trackers, no cookies, no user profiles
 
@@ -174,7 +178,7 @@ The system is **multi-tenant** — a single backend can host up to **300 simulta
 
 ---
 
-<a id="architecture"></a>
+&lt;a id=&quot;architecture&quot;&gt;&lt;/a&gt;
 ## 🏗️ Architecture
 
 ```
@@ -208,7 +212,7 @@ The system is **multi-tenant** — a single backend can host up to **300 simulta
 
 ---
 
-<a id="tech-stack"></a>
+&lt;a id=&quot;tech-stack&quot;&gt;&lt;/a&gt;
 ## 🛠 Tech Stack
 
 | Layer | Technology | Purpose |
@@ -227,7 +231,7 @@ The system is **multi-tenant** — a single backend can host up to **300 simulta
 
 ---
 
-<a id="prerequisites"></a>
+&lt;a id=&quot;prerequisites&quot;&gt;&lt;/a&gt;
 ## 📋 Prerequisites
 
 - **Node.js ≥ 18.17.0** (uses native `fetch` and `AbortSignal.timeout`)
@@ -239,7 +243,7 @@ The system is **multi-tenant** — a single backend can host up to **300 simulta
 
 ---
 
-<a id="local-development"></a>
+&lt;a id=&quot;local-development&quot;&gt;&lt;/a&gt;
 ## 💻 Local Development
 
 ### 1. Clone and install
@@ -294,7 +298,7 @@ http://localhost:5173/remote?party=XXXXXX Guest remote
 
 ---
 
-<a id="deployment"></a>
+&lt;a id=&quot;deployment&quot;&gt;&lt;/a&gt;
 
 🚀 Deployment
 
@@ -359,11 +363,12 @@ To display tip QR codes on the landing page and FAQ:
 1. Save your GCash receive QR screenshot as frontend/support-qr-gcash.png
 2. Save your Maya receive QR screenshot as frontend/support-qr-maya.png
 3. Save your PalawanPay QR screenshot as frontend/support-qr-palawanpay.png
-4. Any missing file hides gracefully — you can include just 1, 2, or all 3.
+4. Save your GoTyme QR screenshot as frontend/support-qr-gotyme.png
+5. Any missing file hides gracefully — you can include just 1, 2, 3, or all 4.
 
 ---
 
-<a id="environment-variables"></a>
+&lt;a id=&quot;environment-variables&quot;&gt;&lt;/a&gt;
 
 🔧 Environment Variables
 
@@ -376,7 +381,7 @@ ADMIN_SECRET No — Key for encrypting stored admin passwords
 
 ---
 
-<a id="project-structure"></a>
+&lt;a id=&quot;project-structure&quot;&gt;&lt;/a&gt;
 
 📂 Project Structure
 
@@ -401,14 +406,15 @@ videoke/
 │   ├── icon-512.png          # PWA Icon
 │   ├── support-qr-gcash.png      # GCash tip QR
 │   ├── support-qr-maya.png       # Maya tip QR
-│   └── support-qr-palawanpay.png # PalawanPay tip QR
+│   ├── support-qr-palawanpay.png # PalawanPay tip QR
+    └── support-qr-gotyme.png     # GoTyme tip QR
 ├── .gitignore                # Git ignore rules
 └── README.md                 # This file
 ```
 
 ---
 
-<a id="api-reference"></a>
+&lt;a id=&quot;api-reference&quot;&gt;&lt;/a&gt;
 
 📡 API Reference
 
@@ -440,7 +446,7 @@ GET /api/favorites?party=CODE Party's favorites
 
 Admin
 
-All admin endpoints require header X-Admin-Token: <token>.
+All admin endpoints require header X-Admin-Token: &lt;token&gt;.
 
 Method Path Description
 POST /api/admin/login Login with password
@@ -452,7 +458,7 @@ POST /api/admin/kick-all Disconnect all guests
 
 ---
 
-<a id="security"></a>
+&lt;a id=&quot;security&quot;&gt;&lt;/a&gt;
 
 🔒 Security
 
@@ -489,7 +495,7 @@ What's NOT in the code (privacy)
 
 ---
 
-<a id="changelog"></a>
+&lt;a id=&quot;changelog&quot;&gt;&lt;/a&gt;
 
 📝 Changelog
 
@@ -509,7 +515,7 @@ v3.8 — PWA First & Search Speed
 
 ---
 
-<a id="troubleshooting"></a>
+&lt;a id=&quot;troubleshooting&quot;&gt;&lt;/a&gt;
 
 🐛 Troubleshooting
 
@@ -538,6 +544,7 @@ Support QR not showing
 · support-qr-gcash.png
 · support-qr-maya.png
 · support-qr-palawanpay.png
+· support-qr-gotyme.png
 
 Videos won't play or stuck on "Video Unavailable"
 
@@ -553,7 +560,7 @@ Admin login fails
 
 ---
 
-<a id="faq"></a>
+&lt;a id=&quot;faq&quot;&gt;&lt;/a&gt;
 
 ❓ FAQ
 
@@ -574,7 +581,7 @@ A: Browsers automatically pause video playback when you switch apps to save batt
 
 ---
 
-<a id="contributing"></a>
+&lt;a id=&quot;contributing&quot;&gt;&lt;/a&gt;
 
 🤝 Contributing
 
@@ -588,7 +595,7 @@ A: Browsers automatically pause video playback when you switch apps to save batt
 
 ---
 
-<a id="support-the-developer"></a>
+&lt;a id=&quot;support-the-developer&quot;&gt;&lt;/a&gt;
 
 💝 Support the Developer
 
@@ -596,36 +603,40 @@ VIDEoke YT is built and maintained by Steve as a free gift to the karaoke-loving
 
 No fees. No ads. No paywall. No signup. Forever.
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="./frontend/support-qr-gcash.png" alt="GCash QR" width="160" /><br>
-      <b>💙 GCash</b>
-    </td>
-    <td align="center">
-      <img src="./frontend/support-qr-maya.png" alt="Maya QR" width="160" /><br>
-      <b>💚 Maya</b>
-    </td>
-    <td align="center">
-      <img src="./frontend/support-qr-palawanpay.png" alt="PalawanPay QR" width="160" /><br>
-      <b>💜 PalawanPay</b>
-    </td>
-  </tr>
-</table>
+&lt;table&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gcash.png&quot; alt=&quot;GCash QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💙 GCash&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-maya.png&quot; alt=&quot;Maya QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💚 Maya&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-palawanpay.png&quot; alt=&quot;PalawanPay QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💜 PalawanPay&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gotyme.png&quot; alt=&quot;GoTyme QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;🩵 GoTyme&lt;/b&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
 
 📱 Scan any QR with your phone camera
 
 💝 Every tip — no matter how small — keeps the servers running and the songs playing.
 
-</div>
+&lt;/div&gt;
 
 Thank you! 🙏🎶
 
 ---
 
-<a id="license"></a>
+&lt;a id=&quot;license&quot;&gt;&lt;/a&gt;
 
 📄 License
 
@@ -655,7 +666,7 @@ SOFTWARE.
 
 ---
 
-<a id="credits"></a>
+&lt;a id=&quot;credits&quot;&gt;&lt;/a&gt;
 
 🙏 Credits
 
@@ -668,7 +679,7 @@ SOFTWARE.
 
 ---
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
 🎤 Happy singing! 🎶
 
@@ -678,5 +689,4 @@ Made with ❤️ by Steve
 
 🎉 100% free · No ads · No trackers · Forever
 
-</div>
-```
+&lt;/div&gt;
