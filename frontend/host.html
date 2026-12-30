@@ -74,7 +74,7 @@
     #queueHud .q-song { font-size:10px; color:#a0a0b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #queueHud .q-empty { font-size:10px; color:#666; font-style:italic; }
 
-    #miniQr { position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:max(12px,env(safe-area-inset-left)); z-index:400; display:none; flex-direction:row; align-items:center; gap:8px; padding:4px 10px 4px 4px; background:rgba(0,0,0,0.3); border:1.5px solid rgba(255,215,0,0.8); border-radius:8px; backdrop-filter:blur(3px); pointer-events:none; }
+    #miniQr { position:absolute; bottom:max(68px,calc(env(safe-area-inset-bottom) + 60px)); left:max(14px,env(safe-area-inset-left)); z-index:400; display:none; flex-direction:row; align-items:center; gap:8px; padding:5px 12px 5px 5px; background:rgba(0,0,0,0.65); border:1.5px solid rgba(255,215,0,0.85); border-radius:10px; backdrop-filter:blur(6px); pointer-events:none; }
     #miniQr.show { display:flex; }
     #miniQr img { width:42px; height:42px; border-radius:4px; background:#fff; padding:2px; }
     #miniQrCodeText { font-family:ui-monospace,monospace; font-size:13px; font-weight:800; color:var(--gold); letter-spacing:1px; }
