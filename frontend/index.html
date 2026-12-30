@@ -100,6 +100,24 @@
     .modal button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 15px; color: #fff; margin-top: 8px; -webkit-appearance: none; }
     .modal .btn-go { background: linear-gradient(135deg, var(--red), #ff0044); }
     .modal .btn-cancel { background: #1e1630; border: 1px solid #333; }
+  
+    .support-qr-wrap { cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .support-qr-wrap:hover { transform: scale(1.04); box-shadow: 0 8px 28px rgba(255,215,0,0.28); }
+    .support-qr-wrap:active { transform: scale(0.98); }
+    .qr-lightbox { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: none; align-items: center; justify-content: center; padding: 20px; }
+    .qr-lightbox.show { display: flex; animation: qrFadeIn 0.2s ease; }
+    @keyframes qrFadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .qr-lightbox-card { background: #16101f; border: 1.5px solid rgba(255,215,0,0.35); border-radius: 22px; padding: 22px 20px 18px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,0.65); position: relative; }
+    .qr-lightbox-title { font-size: 18px; font-weight: 900; color: #ffd700; margin-bottom: 14px; letter-spacing: 0.4px; }
+    .qr-lightbox-img-wrap { background: #fff; padding: 14px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; max-width: 100%; box-shadow: 0 8px 30px rgba(0,0,0,0.45); }
+    .qr-lightbox-img { width: min(76vw, 320px); height: min(76vw, 320px); object-fit: contain; display: block; border-radius: 8px; }
+    .qr-lightbox-hint { font-size: 12px; color: #a0a0b0; margin: 14px 0 16px; line-height: 1.5; }
+    .qr-lightbox-actions { display: flex; gap: 10px; }
+    .qr-lightbox-btn { flex: 1; padding: 13px 12px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; -webkit-appearance: none; transition: transform 0.15s; }
+    .qr-lightbox-btn:active { transform: scale(0.97); }
+    .qr-lightbox-download { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
+    .qr-lightbox-close { background: #261b38; color: #fff; border: 1px solid rgba(255,255,255,0.12); }
+
   </style>
 </head>
 <body>
@@ -167,26 +185,26 @@
 
     <div class="support-qr-grid">
       <div class="support-qr-item">
-        <div class="support-qr-wrap">
+        <div class="support-qr-wrap" role="button" tabindex="0" aria-label="Zoom GCash QR" onclick="openQrZoom('/support-qr-gcash.png', '💙 GCash', 'videoke-gcash-qr.png')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openQrZoom('/support-qr-gcash.png', '💙 GCash', 'videoke-gcash-qr.png');}">
           <img src="/support-qr-gcash.png" alt="GCash QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
         </div>
         <div class="support-qr-label">💙 GCash</div>
       </div>
       <div class="support-qr-item">
-        <div class="support-qr-wrap">
+        <div class="support-qr-wrap" role="button" tabindex="0" aria-label="Zoom Maya QR" onclick="openQrZoom('/support-qr-maya.png', '💚 Maya', 'videoke-maya-qr.png')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openQrZoom('/support-qr-maya.png', '💚 Maya', 'videoke-maya-qr.png');}">
           <img src="/support-qr-maya.png" alt="Maya QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
         </div>
         <div class="support-qr-label">💚 Maya</div>
       </div>
       <div class="support-qr-item">
-        <div class="support-qr-wrap">
+        <div class="support-qr-wrap" role="button" tabindex="0" aria-label="Zoom PalawanPay QR" onclick="openQrZoom('/support-qr-palawanpay.png', '💜 PalawanPay', 'videoke-palawanpay-qr.png')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openQrZoom('/support-qr-palawanpay.png', '💜 PalawanPay', 'videoke-palawanpay-qr.png');}">
           <img src="/support-qr-palawanpay.png" alt="PalawanPay QR" class="support-qr" onerror="this.closest('.support-qr-item').style.display='none'">
         </div>
         <div class="support-qr-label">💜 PalawanPay</div>
       </div>
     </div>
 
-    <div class="support-hint">📱 Scan any QR with your phone camera</div>
+    <div class="support-hint">🔍 Tap any QR to zoom, screenshot, or download</div>
     <div class="support-thanks">Every tip keeps the servers running. <b>Thank you! 🎤</b></div>
   </div>
 
@@ -354,6 +372,48 @@
     setInterval(loadStats, 15000);
 
     document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+  
+    function openQrZoom(src, label, filename) {
+      const box = document.getElementById('qrLightbox');
+      const img = document.getElementById('qrLightboxImg');
+      const title = document.getElementById('qrLightboxTitle');
+      const dl = document.getElementById('qrLightboxDownload');
+      if (!box || !img || !title || !dl) return;
+      img.src = src;
+      img.alt = label + ' QR Code';
+      title.textContent = label;
+      dl.href = src;
+      dl.setAttribute('download', filename || 'videoke-qr.png');
+      box.classList.add('show');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeQrZoom() {
+      const box = document.getElementById('qrLightbox');
+      if (!box) return;
+      box.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeQrZoom();
+    });
+
   </script>
+
+  <div class="qr-lightbox" id="qrLightbox" role="dialog" aria-modal="true" aria-labelledby="qrLightboxTitle" onclick="if (event.target === this) closeQrZoom()">
+    <div class="qr-lightbox-card">
+      <div class="qr-lightbox-title" id="qrLightboxTitle">QR Code</div>
+      <div class="qr-lightbox-img-wrap">
+        <img id="qrLightboxImg" class="qr-lightbox-img" src="" alt="Zoomed QR Code">
+      </div>
+      <div class="qr-lightbox-hint">📸 Screenshot this QR or tap Download to save it.</div>
+      <div class="qr-lightbox-actions">
+        <a id="qrLightboxDownload" class="qr-lightbox-btn qr-lightbox-download" href="#" download>⬇️ Download</a>
+        <button type="button" class="qr-lightbox-btn qr-lightbox-close" onclick="closeQrZoom()">✕ Close</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
