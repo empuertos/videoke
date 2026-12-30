@@ -1,4 +1,4 @@
-```javascript
+
 import express from 'express';
 import { createServer } from 'node:http';
 import { Server as SocketIOServer } from 'socket.io';
@@ -179,7 +179,7 @@ app.use((req, _res, next) => {
 function rateLimit(endpoint, maxPerMin) {
   return (req, res, next) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const key = `${ip}:${endpoint}`;
+    const key = ip + ':' + endpoint;
     const now = Date.now();
     let b = rateBuckets.get(key);
     if (!b || now > b.reset) {
@@ -256,7 +256,7 @@ function computeStats(session) {
   return {
     singerCount: uniqueSingers.size,
     queueLength: session.queue.length,
-    totalWaitText: mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`,
+    totalWaitText: mins >= 60 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + ' min',
   };
 }
 
@@ -377,7 +377,7 @@ app.get('/api/yt-info/:videoId', rateLimit('yt-info', 30), async (req, res) => {
   if (!/^[\w-]{11}$/.test(videoId)) return res.status(400).json({ error: 'Invalid video ID' });
   try {
     const r = await fetch(
-      `https://www.youtube.com/oembed?url=https://youtu.be/${encodeURIComponent(videoId)}&format=json`,
+      'https://www.youtube.com/oembed?url=https://youtu.be/' + encodeURIComponent(videoId) + '&format=json',
       { signal: AbortSignal.timeout(8000) }
     );
     if (!r.ok) return res.status(404).json({ error: 'Video info not found' });
@@ -510,7 +510,7 @@ function extractVideoId(urlOrId) {
 }
 
 async function pipedSearch(instance, q, signal) {
-  const res = await fetch(`${instance}/search?q=${encodeURIComponent(q)}&filter=videos`, { signal });
+  const res = await fetch(instance + '/search?q=' + encodeURIComponent(q) + '&filter=videos', { signal });
   if (!res.ok) throw new Error('piped ' + res.status);
   const data = await res.json();
   return (data.items || [])
@@ -522,7 +522,7 @@ async function pipedSearch(instance, q, signal) {
         videoId: vid,
         title,
         author: x.uploaderName || x.uploader || '',
-        thumbnail: x.thumbnail || `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`,
+        thumbnail: x.thumbnail || 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg',
         isDuet: DUET_RE.test(title),
       };
     })
@@ -532,7 +532,7 @@ async function pipedSearch(instance, q, signal) {
 async function youtubeFallbackSearch(q, signal) {
   const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) return [];
-  const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`;
+  const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(apiKey);
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error('youtube ' + res.status);
   const data = await res.json();
@@ -545,7 +545,7 @@ async function youtubeFallbackSearch(q, signal) {
         videoId: vid,
         title,
         author: it?.snippet?.channelTitle || '',
-        thumbnail: it?.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`,
+        thumbnail: it?.snippet?.thumbnails?.medium?.url || 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg',
         isDuet: DUET_RE.test(title),
       };
     })
@@ -571,7 +571,7 @@ app.get('/api/search', rateLimit('search', 40), async (req, res) => {
   const filter = String(req.query.filter || 'karaoke').toLowerCase();
   if (!q) return res.json({ results: [] });
 
-  const searchQuery = filter === 'duet' && !/duet/i.test(q) ? `${q} duet karaoke` : (!/karaoke/i.test(q) ? `${q} karaoke` : q);
+  const searchQuery = filter === 'duet' && !/duet/i.test(q) ? q + ' duet karaoke' : (!/karaoke/i.test(q) ? q + ' karaoke' : q);
   const results = await parallelSearch(searchQuery);
 
   let filtered = results.filter((x) => KARAOKE_HINT_RE.test(x.title) && !NON_KARAOKE_RE.test(x.title));
@@ -677,7 +677,7 @@ io.on('connection', (socket) => {
     const song = {
       id: session.nextSongId++,
       videoId: cleanVid,
-      title: String(title || `YouTube Video (${cleanVid})`).slice(0, 200),
+      title: String(title || 'YouTube Video (' + cleanVid + ')').slice(0, 200),
       singer: String(singer || 'Guest').slice(0, 60),
       duetPart: duetPart || null,
       addedAt: Date.now(),
@@ -785,6 +785,5 @@ io.on('connection', (socket) => {
 });
 
 httpServer.listen(PORT, HOST, () => {
-  console.log(`🎤 Videoke backend listening on ${HOST}:${PORT}`);
+  console.log('Videoke backend listening on ' + HOST + ':' + PORT);
 });
-```
