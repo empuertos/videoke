@@ -32,7 +32,28 @@
     #playerWrap.minimized #restoreOverlay:hover { opacity: 1; }
     #focusTrap { position:absolute; inset:0; z-index:1; outline:none; pointer-events:none; }
     
-    #idleScreen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:100; text-align:center; padding:40px 20px; overflow-y:auto; background: radial-gradient(ellipse at center, #1a0033 0%, #0a0512 100%); }
+    #idleScreen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:100; text-align:center; padding:28px 20px; overflow-y:auto; background: linear-gradient(-45deg, #120524, #280a3d, #0d1633, #2b0920); background-size: 400% 400%; animation: idleBgShift 14s ease infinite; }
+    @keyframes idleBgShift { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+    .idle-eq { display:flex; align-items:flex-end; justify-content:center; gap:5px; height:28px; margin-bottom:14px; }
+    .idle-eq span { width:5px; border-radius:4px; background:linear-gradient(to top, var(--red), var(--gold)); animation: eqPulse 1.2s ease-in-out infinite; }
+    .idle-eq span:nth-child(1){ height:35%; animation-delay:0.0s; }
+    .idle-eq span:nth-child(2){ height:80%; animation-delay:0.15s; }
+    .idle-eq span:nth-child(3){ height:55%; animation-delay:0.3s; }
+    .idle-eq span:nth-child(4){ height:100%; animation-delay:0.45s; }
+    .idle-eq span:nth-child(5){ height:60%; animation-delay:0.6s; }
+    .idle-eq span:nth-child(6){ height:90%; animation-delay:0.75s; }
+    .idle-eq span:nth-child(7){ height:40%; animation-delay:0.9s; }
+    @keyframes eqPulse { 0%,100%{ transform:scaleY(0.35); opacity:0.6; } 50%{ transform:scaleY(1); opacity:1; } }
+    #idleStats { display:none; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
+    #idleStats.show { display:flex; }
+    .idle-stat-pill { padding:7px 14px; border-radius:20px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,215,0,0.28); font-size:12px; font-weight:800; color:#fff; letter-spacing:0.3px; }
+    .idle-stat-pill b { color:var(--gold); }
+    #idleRecent { display:none; margin-top:16px; max-width:560px; width:100%; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.12); border-radius:16px; padding:12px 16px; }
+    #idleRecent.show { display:block; }
+    #idleRecent .ir-title { font-size:10px; font-weight:800; letter-spacing:2px; color:var(--gold); text-transform:uppercase; margin-bottom:8px; }
+    #idleRecent .ir-list { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+    .ir-chip { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:6px 12px; font-size:12px; color:#e5e5f0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ir-chip b { color:#fff; }
     #idleScreen.hidden { display:none; }
     #idleOverlay { position:absolute; inset:0; background:radial-gradient(circle, rgba(10,5,18,0.3) 0%, rgba(10,5,18,0.9) 100%); z-index:2; pointer-events:none; }
     .idle-content { position:relative; z-index:10; display:flex; flex-direction:column; align-items:center; width:100%; max-width:100%; }
@@ -161,9 +182,10 @@
   <div id="idleScreen">
     <div id="idleOverlay"></div>
     <div class="idle-content">
+      <div class="idle-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="logo">🎤 VIDEoke</div>
       <div class="subtitle" id="subText">Please select a song</div>
-      <div class="subtitle-small">Scan the QR code to reserve</div>
+      <div class="subtitle-small">Scan the QR code to reserve the next track</div>
       
       <div id="qrOverlay" class="hidden">
         <div class="title">📱 Scan to join</div>
@@ -172,6 +194,12 @@
         <div id="qrUrl"></div>
       </div>
       
+      <div id="idleStats"></div>
+      <div id="idleRecent">
+        <div class="ir-title">🔥 Just Sang Tonight</div>
+        <div class="ir-list" id="idleRecentList"></div>
+      </div>
+
       <div id="noPartyMsg" style="margin-top:20px;color:var(--dim);font-size:15px;">⏳ Waiting for the host to start the party...</div>
       
       <div id="hostAdminInfo" style="display:none;margin-top:20px;padding:12px 20px; background:rgba(0,0,0,0.6); border:1px solid rgba(255,215,0,0.3); border-radius:10px; font-size:13px; color:#a0a0b0;">
@@ -382,8 +410,10 @@
         }
       } else {
         document.getElementById('topBar').classList.remove('show');
-        if (!currentVideoId) showIdle();
+        if (currentVideoId) stopVideo();
+        else showIdle();
       }
+      updateIdleExtras(s.history || []);
     });
 
     socket.on('hostRejected', () => {
@@ -519,6 +549,27 @@
     function forcePlay() {
       if (ytPlayer && ytReady) ytPlayer.playVideo();
       document.getElementById('tapToPlayBtn').style.display = 'none';
+    }
+
+    function updateIdleExtras(history) {
+      const statsEl = document.getElementById('idleStats');
+      const recentEl = document.getElementById('idleRecent');
+      const listEl = document.getElementById('idleRecentList');
+      if (!statsEl || !recentEl || !listEl) return;
+      if (!Array.isArray(history) || history.length === 0) {
+        statsEl.classList.remove('show');
+        recentEl.classList.remove('show');
+        return;
+      }
+      const singers = new Set(history.map(h => String(h.singer || '').trim().toLowerCase()).filter(Boolean));
+      statsEl.innerHTML =
+        `<span class="idle-stat-pill">🎵 <b>${history.length}</b> sung</span>` +
+        `<span class="idle-stat-pill">👥 <b>${singers.size}</b> singer${singers.size === 1 ? '' : 's'}</span>`;
+      statsEl.classList.add('show');
+      listEl.innerHTML = history.slice(0, 3).map(h =>
+        `<span class="ir-chip">🎤 <b>${esc(h.singer || 'Guest')}</b> — ${esc((h.title || 'Song').slice(0, 28))}</span>`
+      ).join('');
+      recentEl.classList.add('show');
     }
 
     function showIdle() { document.getElementById('idleScreen').classList.remove('hidden'); }
