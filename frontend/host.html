@@ -466,22 +466,28 @@
       if (autoplayCheckTimer) { clearTimeout(autoplayCheckTimer); autoplayCheckTimer = null; }
     }
 
-    function startWatchdog(videoId) {
-      clearWatchdog();
+    function startWatchdog(videoId, attempt = 0) {
+      if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+      const delay = attempt === 0 ? 20000 : 15000;
       watchdogTimer = setTimeout(() => {
-        if (currentVideoId === videoId) {
-          try {
-            const st = ytPlayer && ytReady ? ytPlayer.getPlayerState() : -1;
-            if (st !== 1 && st !== 2) {
-              socket.emit('videoFailed', { videoId, partyCode: hostPartyCode });
-              stopVideo();
-            }
-          } catch {
-            socket.emit('videoFailed', { videoId, partyCode: hostPartyCode });
-            stopVideo();
+        if (currentVideoId !== videoId || document.hidden || !firstInteractionDone) return;
+        try {
+          const st = ytPlayer && ytReady ? ytPlayer.getPlayerState() : -1;
+          // Never skip if playing (1), paused (2), or cued waiting for user tap (5)
+          if (st === 1 || st === 2 || st === 5) return;
+          // If still buffering (3), give one extra grace period before skipping
+          if (st === 3 && attempt === 0) {
+            startWatchdog(videoId, 1);
+            return;
           }
+          // Only auto-skip if truly unstarted/stuck after grace period
+          socket.emit('videoFailed', { videoId, partyCode: hostPartyCode });
+          stopVideo();
+        } catch {
+          socket.emit('videoFailed', { videoId, partyCode: hostPartyCode });
+          stopVideo();
         }
-      }, 10000);
+      }, delay);
     }
 
     // --- YOUTUBE IFRAME API ---
@@ -513,6 +519,7 @@
               clearWatchdog();
             } else if (e.data === 5 && currentVideoId) {
               try { ytPlayer.playVideo(); } catch {}
+              document.getElementById('tapToPlayBtn').style.display = 'block';
             }
           },
           onError: () => {
@@ -543,7 +550,7 @@
       resetHudVisibility();
       tryAutoFullscreen();
       
-      ytPlayer.loadVideoById({ videoId: song.videoId, suggestedQuality: 'hd1080' });
+      ytPlayer.loadVideoById(song.videoId);
       startWatchdog(song.videoId);
       autoplayCheckTimer = setTimeout(() => {
         if (!currentVideoId) return;
