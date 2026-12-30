@@ -118,7 +118,20 @@
     .qr-lightbox-download { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; }
     .qr-lightbox-close { background: #261b38; color: #fff; border: 1px solid rgba(255,255,255,0.12); }
 
+  
+    .btn-scan-qr { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border: none; border-radius: 12px; padding: 13px 16px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; -webkit-appearance: none; }
+    .btn-scan-qr:active { transform: scale(0.97); }
+    .qr-scan-modal { position: fixed; inset: 0; z-index: 10005; background: rgba(0,0,0,0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 18px; }
+    .qr-scan-modal.show { display: flex; }
+    .qr-scan-card { background: #16101f; border: 1.5px solid rgba(255,215,0,0.35); border-radius: 20px; padding: 18px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,0.7); }
+    .qr-scan-card h3 { color: #ffd700; font-size: 17px; margin-bottom: 6px; }
+    .qr-scan-card p { color: #a0a0b0; font-size: 12px; margin-bottom: 12px; }
+    #qrReader { width: 100%; min-height: 240px; border-radius: 12px; overflow: hidden; background: #000; }
+    .qr-scan-err { color: #ff6b6b; font-size: 12px; min-height: 18px; margin-top: 10px; line-height: 1.4; }
+    .qr-scan-close { width: 100%; margin-top: 10px; padding: 12px; background: #261b38; color: #fff; border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; -webkit-appearance: none; }
+
   </style>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 </head>
 <body>
   <div class="logo">🎤</div>
@@ -229,6 +242,7 @@
       <h3>📱 Join a Party</h3>
       <input type="text" id="joinCodeInput" placeholder="ABC123" maxlength="6" autocomplete="off">
       <button class="btn-go" onclick="submitJoinCode()">Join Party</button>
+      <button type="button" class="btn-scan-qr" onclick="openQrScanner()">📷 Scan QR Code</button>
       <button class="btn-cancel" onclick="closeJoinModal()">Cancel</button>
     </div>
   </div>
@@ -405,6 +419,75 @@
       if (e.key === 'Escape') closeQrZoom();
     });
 
+  
+    let qrScannerInstance = null;
+    let qrScannerRunning = false;
+
+    function extractPartyCodeFromScan(text) {
+      const raw = String(text || '').trim();
+      if (!raw) return '';
+      try {
+        const u = new URL(raw);
+        const p = (u.searchParams.get('party') || u.searchParams.get('code') || '').trim().toUpperCase();
+        if (/^[A-Z0-9]{6}$/.test(p)) return p;
+      } catch {}
+      const match = raw.match(/[?&](?:party|code)=([A-Za-z0-9]{6})/i);
+      if (match) return match[1].toUpperCase();
+      const upper = raw.toUpperCase();
+      if (/^[A-Z0-9]{6}$/.test(upper)) return upper;
+      return '';
+    }
+
+    async function openQrScanner() {
+      const modal = document.getElementById('qrScanModal');
+      const errEl = document.getElementById('qrScanErr');
+      if (!modal || !errEl) return;
+      errEl.textContent = '';
+      modal.classList.add('show');
+
+      if (!window.Html5Qrcode) {
+        errEl.textContent = 'Scanner library is still loading. Please try again in a second.';
+        return;
+      }
+      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+        errEl.textContent = 'Camera scanning requires HTTPS.';
+        return;
+      }
+      try {
+        if (!qrScannerInstance) {
+          qrScannerInstance = new Html5Qrcode('qrReader');
+        }
+        if (qrScannerRunning) return;
+        qrScannerRunning = true;
+        await qrScannerInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            const code = extractPartyCodeFromScan(decodedText);
+            if (!code) {
+              errEl.textContent = 'Not a valid VIDEoke party QR code.';
+              return;
+            }
+            closeQrScanner();
+            window.location.href = '/remote?party=' + encodeURIComponent(code);
+          },
+          () => {}
+        );
+      } catch (e) {
+        qrScannerRunning = false;
+        errEl.textContent = 'Could not open camera. Please allow camera permission in your browser settings.';
+      }
+    }
+
+    async function closeQrScanner() {
+      const modal = document.getElementById('qrScanModal');
+      if (modal) modal.classList.remove('show');
+      if (qrScannerInstance && qrScannerRunning) {
+        qrScannerRunning = false;
+        try { await qrScannerInstance.stop(); } catch {}
+      }
+    }
+
   </script>
 
   <div class="qr-lightbox" id="qrLightbox" role="dialog" aria-modal="true" aria-labelledby="qrLightboxTitle" onclick="if (event.target === this) closeQrZoom()">
@@ -418,6 +501,17 @@
         <a id="qrLightboxDownload" class="qr-lightbox-btn qr-lightbox-download" href="#" download>⬇️ Download</a>
         <button type="button" class="qr-lightbox-btn qr-lightbox-close" onclick="closeQrZoom()">✕ Close</button>
       </div>
+    </div>
+  </div>
+
+
+  <div class="qr-scan-modal" id="qrScanModal" role="dialog" aria-modal="true" aria-label="Scan Party QR Code" onclick="if (event.target === this) closeQrScanner()">
+    <div class="qr-scan-card">
+      <h3>📷 Scan Party QR</h3>
+      <p>Point your camera at the QR code on the host screen.</p>
+      <div id="qrReader"></div>
+      <div class="qr-scan-err" id="qrScanErr"></div>
+      <button type="button" class="qr-scan-close" onclick="closeQrScanner()">✕ Close Scanner</button>
     </div>
   </div>
 
