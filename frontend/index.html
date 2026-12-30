@@ -257,7 +257,10 @@
 
     async function loadStats() {
       try {
-        const r = await fetch(API + '/api/stats', { signal: AbortSignal.timeout(8000) });
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 8000);
+        const r = await fetch(API + '/api/stats', { signal: ctrl.signal });
+        clearTimeout(tid);
         if (!r.ok) return;
         const data = await r.json();
         const online = data.onlineVisitors ?? data.onlineNow ?? 0;
@@ -303,7 +306,7 @@
     function copyToClipboard(text) {
       if (!text) return;
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(() => alert('✓ Copied to clipboard!'));
+        navigator.clipboard.writeText(text).then(() => alert('✓ Copied to clipboard!')).catch(() => prompt('Copy this:', text));
       } else {
         prompt('Copy this:', text);
       }
