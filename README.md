@@ -48,7 +48,7 @@ If this app made your karaoke night better and you'd like to say thank you, you'
     &lt;/td&gt;
     &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
       &lt;img src=&quot;./frontend/support-qr-palawanpay.png&quot; alt=&quot;PalawanPay QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
-      &lt;b&gt;💜 PalawanPay&lt;/b&gt;
+      &lt;b&gt;💛 PalawanPay&lt;/b&gt;
     &lt;/td&gt;
     &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
       &lt;img src=&quot;./frontend/support-qr-gotyme.png&quot; alt=&quot;GoTyme QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
@@ -617,7 +617,7 @@ No fees. No ads. No paywall. No signup. Forever.
     &lt;/td&gt;
     &lt;td align=&quot;center&quot;&gt;
       &lt;img src=&quot;./frontend/support-qr-palawanpay.png&quot; alt=&quot;PalawanPay QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
-      &lt;b&gt;💜 PalawanPay&lt;/b&gt;
+      &lt;b&gt;💛 PalawanPay&lt;/b&gt;
     &lt;/td&gt;
     &lt;td align=&quot;center&quot;&gt;
       &lt;img src=&quot;./frontend/support-qr-gotyme.png&quot; alt=&quot;GoTyme QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
