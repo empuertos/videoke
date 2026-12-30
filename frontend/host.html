@@ -276,8 +276,9 @@
       if (isIOS || document.fullscreenElement || !firstInteractionDone) return;
       const wrap = document.getElementById('playerWrap');
       if (wrap.classList.contains('minimized')) return;
-      const req = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
-      if (req) req.call(wrap).catch(()=>{});
+      const target = document.documentElement;
+      const req = target.requestFullscreen || target.webkitRequestFullscreen;
+      if (req) req.call(target).catch(()=>{});
     }
 
     function toggleMinimize(e) {
@@ -287,8 +288,13 @@
 
     function toggleFullscreen() {
       if (isIOS) return;
-      if (!document.fullscreenElement) document.getElementById('playerWrap').requestFullscreen().catch(()=>{});
-      else document.exitFullscreen().catch(()=>{});
+      const target = document.documentElement;
+      const req = target.requestFullscreen || target.webkitRequestFullscreen;
+      if (!document.fullscreenElement) {
+        if (req) req.call(target).catch(()=>{});
+      } else {
+        document.exitFullscreen().catch(()=>{});
+      }
     }
 
     // --- AI VOICE (TTS) ---
@@ -577,7 +583,13 @@
       recentEl.classList.add('show');
     }
 
-    function showIdle() { document.getElementById('idleScreen').classList.remove('hidden'); }
+    function showIdle() {
+      const wrap = document.getElementById('playerWrap');
+      if (document.fullscreenElement === wrap && document.exitFullscreen) {
+        document.exitFullscreen().catch(()=>{});
+      }
+      document.getElementById('idleScreen').classList.remove('hidden');
+    }
     function hideIdle() { document.getElementById('idleScreen').classList.add('hidden'); }
 
     // --- SESSION LOADING ---
