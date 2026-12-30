@@ -232,6 +232,7 @@
     let pendingSong = null;
     let watchdogTimer = null;
     let autoplayCheckTimer = null;
+    let pausedByTabSwitch = false;
     let hostCode = null, hostPartyCode = null;
     let lastQueueLen = -1;
     let hudFadeTimer = null;
@@ -557,6 +558,7 @@
 
     function stopVideo() {
       clearWatchdog();
+      pausedByTabSwitch = false;
       pendingSong = null;
       currentVideoId = null; currentSongId = null;
       document.getElementById('tapToPlayBtn').style.display = 'none';
@@ -584,6 +586,33 @@
       } else if (k === 'm') {
         toggleMinimize();
       }
+    });
+
+    // --- AUTO-PAUSE / AUTO-RESUME ON TAB SWITCH ---
+    document.addEventListener('visibilitychange', () => {
+      if (!ytPlayer || !ytReady || !currentVideoId) return;
+      try {
+        if (document.hidden) {
+          clearWatchdog();
+          const st = ytPlayer.getPlayerState();
+          if (st === 1 || st === 3) {
+            pausedByTabSwitch = true;
+            ytPlayer.pauseVideo();
+          }
+        } else if (pausedByTabSwitch) {
+          pausedByTabSwitch = false;
+          ytPlayer.playVideo();
+          setTimeout(() => {
+            if (!currentVideoId) return;
+            try {
+              const st = ytPlayer.getPlayerState();
+              if (st !== 1 && st !== 3) {
+                document.getElementById('tapToPlayBtn').style.display = 'block';
+              }
+            } catch {}
+          }, 1200);
+        }
+      } catch {}
     });
 
     function forcePlay() {
