@@ -95,7 +95,7 @@
     #queueHud .q-song { font-size:10px; color:#a0a0b0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     #queueHud .q-empty { font-size:10px; color:#666; font-style:italic; }
 
-    #miniQr { position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:max(52px,calc(env(safe-area-inset-left) + 48px)); z-index:400; display:none; flex-direction:row; align-items:center; gap:8px; padding:4px 10px 4px 4px; background:rgba(0,0,0,0.65); border:1.5px solid rgba(255,215,0,0.85); border-radius:10px; backdrop-filter:blur(6px); pointer-events:none; }
+    #miniQr { position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:auto; right:max(8px,env(safe-area-inset-right)); z-index:400; display:none; flex-direction:row; align-items:center; gap:7px; padding:4px 8px 4px 4px; background:rgba(0,0,0,0.28); border:1.5px solid rgba(255,215,0,0.7); border-radius:10px; backdrop-filter:blur(2px); opacity:0.75; pointer-events:none; }
     #miniQr.show { display:flex; }
     #miniQr img { width:42px; height:42px; border-radius:4px; background:#fff; padding:2px; }
     #miniQrCodeText { font-family:ui-monospace,monospace; font-size:13px; font-weight:800; color:var(--gold); letter-spacing:1px; }
@@ -104,7 +104,7 @@
     #fsBtn, #minBtn, #ttsBtn { position:absolute; bottom:max(12px,env(safe-area-inset-bottom)); z-index:500; width:34px; height:34px; border-radius:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(10px); transition:all 0.2s; opacity:0.6; -webkit-appearance:none; }
     #ttsBtn, #fsBtn { display:none; }
     #fsBtn { right:max(12px,env(safe-area-inset-right)); }
-    #minBtn { right:max(54px,calc(env(safe-area-inset-right)+42px)); }
+    #minBtn { right:max(8px,env(safe-area-inset-right)); bottom:max(64px,calc(env(safe-area-inset-bottom) + 56px)); }
     #ttsBtn { right:max(96px,calc(env(safe-area-inset-right)+84px)); }
     #fsBtn:hover, #minBtn:hover, #ttsBtn:hover { opacity:1; background:rgba(255,215,0,0.9); color:#000; }
     #ttsBtn.off { opacity:0.2; }
