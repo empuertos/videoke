@@ -936,6 +936,11 @@
       }
     });
     socket.on('error', msg => toast(msg, 'error'));
+    socket.on('adminRejected', () => {
+      clearStaleAdmin(true);
+      toast('🔒 Admin session expired — unlock again.', 'error');
+      promptUnlock();
+    });
     socket.on('historyCleared', () => {
       if (document.getElementById('tab-history').style.display !== 'none') loadHistory();
     });
@@ -1667,8 +1672,16 @@
 
     function sendCmd(type) {
       if (!partyVerified) return toast('🚫 Join the party first.', 'error');
-      if (!controlsUnlocked) return promptUnlock();
+      if (!controlsUnlocked || !adminToken) {
+        if (!adminToken) clearStaleAdmin(true);
+        return promptUnlock();
+      }
+      if (!socket.connected) {
+        return toast('⚠️ Reconnecting to server...', 'error');
+      }
       socket.emit(type, { adminToken, party: partyCode });
+      const labels = { pause: '⏸ Paused', resume: '▶ Resumed', skip: '⏭ Skipped', stop: '⏹ Stopped' };
+      if (labels[type]) toast(labels[type], 'success');
       if (navigator.vibrate) navigator.vibrate(15);
     }
 
