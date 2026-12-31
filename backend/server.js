@@ -705,28 +705,42 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('skip', ({ adminToken, party } = {}) => {
+  function requireSocketAdmin(adminToken, party, action) {
     const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) advance(session, true);
+    if (!session) {
+      socket.emit('error', 'Party not found or expired.');
+      return null;
+    }
+    if (!verifyAdminToken(adminToken, session.hostCode)) {
+      socket.emit('adminRejected', { action });
+      socket.emit('error', 'Admin session expired. Please unlock again.');
+      return null;
+    }
+    return session;
+  }
+
+  socket.on('skip', ({ adminToken, party } = {}) => {
+    const session = requireSocketAdmin(adminToken, party, 'skip');
+    if (session) advance(session, true);
   });
 
   socket.on('pause', ({ adminToken, party } = {}) => {
-    const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+    const session = requireSocketAdmin(adminToken, party, 'pause');
+    if (session) {
       io.to('host:' + session.hostCode).emit('command', { type: 'pause' });
     }
   });
 
   socket.on('resume', ({ adminToken, party } = {}) => {
-    const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+    const session = requireSocketAdmin(adminToken, party, 'resume');
+    if (session) {
       io.to('host:' + session.hostCode).emit('command', { type: 'resume' });
     }
   });
 
   socket.on('stop', ({ adminToken, party } = {}) => {
-    const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+    const session = requireSocketAdmin(adminToken, party, 'stop');
+    if (session) {
       session.nowPlaying = null;
       session.lastActivityAt = Date.now();
       io.to('host:' + session.hostCode).emit('command', { type: 'stop' });
@@ -736,8 +750,8 @@ io.on('connection', (socket) => {
   });
 
   socket.on('volume', ({ value, adminToken, party } = {}) => {
-    const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+    const session = requireSocketAdmin(adminToken, party, 'volume');
+    if (session) {
       const vol = Math.min(Math.max(Number(value) || 0, 0), 100);
       io.to('host:' + session.hostCode).emit('command', { type: 'volume', value: vol });
     }
@@ -745,8 +759,8 @@ io.on('connection', (socket) => {
 
   socket.on('removeSong', ({ songId, id, adminToken, party } = {}) => {
     const targetId = songId ?? id;
-    const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+    const session = requireSocketAdmin(adminToken, party, 'removeSong');
+    if (session) {
       session.queue = session.queue.filter((q) => q.id !== targetId);
       session.lastActivityAt = Date.now();
       broadcastState(session);
@@ -756,8 +770,8 @@ io.on('connection', (socket) => {
 
   socket.on('moveSong', ({ songId, id, direction, adminToken, party } = {}) => {
     const targetId = songId ?? id;
-    const session = getSessionBySocket(socket, party);
-    if (session && verifyAdminToken(adminToken, session.hostCode)) {
+    const session = requireSocketAdmin(adminToken, party, 'moveSong');
+    if (session) {
       const idx = session.queue.findIndex((q) => q.id === targetId);
       if (idx > -1) {
         const [item] = session.queue.splice(idx, 1);
