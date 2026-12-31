@@ -417,10 +417,19 @@
 
     socket.on('command', (cmd) => {
       if (!cmd) return;
-      if (cmd.type === 'play') playVideo(cmd.song);
-      else if (cmd.type === 'pause' && ytReady) ytPlayer.pauseVideo();
-      else if (cmd.type === 'resume' && ytReady) ytPlayer.playVideo();
-      else if (cmd.type === 'stop') stopVideo();
+      if (cmd.type === 'play') {
+        playVideo(cmd.song);
+      } else if (cmd.type === 'pause' && ytReady && ytPlayer) {
+        clearWatchdog();
+        pausedByTabSwitch = false;
+        try { ytPlayer.pauseVideo(); } catch {}
+      } else if (cmd.type === 'resume' && ytReady && ytPlayer) {
+        pausedByTabSwitch = false;
+        try { ytPlayer.playVideo(); } catch {}
+        document.getElementById('tapToPlayBtn').style.display = 'none';
+      } else if (cmd.type === 'stop') {
+        stopVideo();
+      }
       else if (cmd.type === 'volume' && ytReady && ytPlayer.setVolume) {
         const vol = Math.min(Math.max(Number(cmd.value) || 0, 0), 100);
         try {
