@@ -152,6 +152,17 @@
       #hostAdminInfo { margin-top: 10px !important; padding: 7px 14px !important; font-size: 12px !important; }
     }
 
+  
+    #upNextAlert { position:absolute; bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px)); left:50%; transform:translateX(-50%) translateY(140%); z-index:950; background:linear-gradient(135deg, rgba(20,10,38,0.92), rgba(45,10,28,0.92)); border:2px solid var(--gold); border-radius:16px; padding:10px 20px; display:flex; align-items:center; gap:12px; box-shadow:0 10px 36px rgba(255,215,0,0.35); backdrop-filter:blur(8px); opacity:0; pointer-events:none; transition:all 0.35s cubic-bezier(0.175,0.885,0.32,1.275); max-width:min(82vw, 480px); }
+    #upNextAlert.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    #upNextAlert .un-icon { font-size:26px; animation: unBounce 0.9s ease-in-out infinite; flex-shrink:0; }
+    @keyframes unBounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);} }
+    #upNextAlert .un-info { min-width:0; text-align:left; }
+    #upNextAlert .un-label { font-size:9px; font-weight:900; letter-spacing:1.8px; color:var(--gold); text-transform:uppercase; }
+    #upNextAlert .un-singer { font-size:17px; font-weight:900; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
+    #upNextAlert .un-song { font-size:11px; color:#d0d0e0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #upNextAlert .un-timer { font-family:ui-monospace,monospace; font-size:14px; font-weight:900; color:#000; background:var(--gold); padding:4px 9px; border-radius:10px; flex-shrink:0; }
+
   </style>
 </head>
 <body>
@@ -169,6 +180,16 @@
         <div class="res-title" id="resNotifTitle">Song Title</div>
         <div class="res-singer" id="resNotifSinger">Singer Name</div>
       </div>
+    </div>
+
+    <div id="upNextAlert" aria-live="polite">
+      <div class="un-icon">🎤</div>
+      <div class="un-info">
+        <div class="un-label">Grab the Mic • Next Up</div>
+        <div class="un-singer" id="upNextSinger">—</div>
+        <div class="un-song" id="upNextSong">—</div>
+      </div>
+      <div class="un-timer" id="upNextTimer">15s</div>
     </div>
 
     <div id="topBar">
@@ -255,6 +276,7 @@
     let pausedByTabSwitch = false;
     let hostCode = null, hostPartyCode = null;
     let lastQueueLen = -1;
+    let lastQueue = [];
     let hudFadeTimer = null;
     let resNotifTimer = null;
     let firstInteractionDone = false;
@@ -452,7 +474,8 @@
     });
 
     socket.on('state', (s) => {
-      const qLen = (s.queue || []).length;
+      lastQueue = Array.isArray(s.queue) ? s.queue : [];
+      const qLen = lastQueue.length;
       if (lastQueueLen >= 0 && qLen > lastQueueLen) {
         showReservationNotification(s.queue[qLen-1].singer, s.queue[qLen-1].title);
         const qh = document.getElementById('queueHud');
@@ -602,6 +625,7 @@
       
       document.getElementById('player').style.display = 'none';
       document.getElementById('miniQr').classList.remove('show');
+      hideUpNextAlert();
       showIdle();
       clearTimeout(hudFadeTimer);
     }
@@ -767,6 +791,45 @@
     }
 
     function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function hideUpNextAlert() {
+      const el = document.getElementById('upNextAlert');
+      if (el) el.classList.remove('show');
+    }
+
+    function checkUpNextAlert() {
+      const el = document.getElementById('upNextAlert');
+      if (!el) return;
+      if (!currentVideoId || !ytReady || !ytPlayer || !lastQueue.length || document.hidden) {
+        el.classList.remove('show');
+        return;
+      }
+      try {
+        if (ytPlayer.getPlayerState() !== 1) {
+          el.classList.remove('show');
+          return;
+        }
+        const dur = ytPlayer.getDuration();
+        const cur = ytPlayer.getCurrentTime();
+        if (!dur || dur <= 20) {
+          el.classList.remove('show');
+          return;
+        }
+        const remaining = dur - cur;
+        if (remaining > 0 && remaining <= 15) {
+          const next = lastQueue[0];
+          document.getElementById('upNextSinger').textContent = next.singer || 'Guest';
+          document.getElementById('upNextSong').textContent = next.title || 'Next Song';
+          document.getElementById('upNextTimer').textContent = Math.ceil(remaining) + 's';
+          el.classList.add('show');
+        } else {
+          el.classList.remove('show');
+        }
+      } catch {
+        el.classList.remove('show');
+      }
+    }
+    setInterval(checkUpNextAlert, 1000);
 
     initHost();
   </script>
