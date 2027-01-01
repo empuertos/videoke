@@ -44,6 +44,8 @@
     .idle-eq span:nth-child(6){ height:90%; animation-delay:0.75s; }
     .idle-eq span:nth-child(7){ height:40%; animation-delay:0.9s; }
     @keyframes eqPulse { 0%,100%{ transform:scaleY(0.35); opacity:0.6; } 50%{ transform:scaleY(1); opacity:1; } }
+    #idleBanner { display:none; margin:0 auto 12px; max-width:min(88vw, 680px); padding:8px 22px; border-radius:999px; background:linear-gradient(135deg, rgba(255,46,85,0.28), rgba(255,215,0,0.22)); border:1.5px solid rgba(255,215,0,0.65); color:#fff; font-size:clamp(15px, 2.3vw, 24px); font-weight:800; letter-spacing:0.6px; text-shadow:0 2px 10px rgba(0,0,0,0.5); box-shadow:0 6px 24px rgba(255,46,85,0.22); word-break:break-word; }
+    #idleBanner.show { display:inline-block; }
     #idleStats { display:none; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
     #idleStats.show { display:flex; }
     .idle-stat-pill { padding:7px 14px; border-radius:20px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,215,0,0.28); font-size:12px; font-weight:800; color:#fff; letter-spacing:0.3px; }
@@ -226,6 +228,7 @@
     <div id="idleOverlay"></div>
     <div class="idle-content">
       <div class="idle-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div id="idleBanner"></div>
       <div class="logo">🎤 VIDEoke</div>
       <div class="subtitle" id="subText">Please select a song</div>
       <div class="subtitle-small">Scan the QR code to reserve the next track</div>
@@ -504,6 +507,17 @@
         document.getElementById('topBar').classList.remove('show');
         if (currentVideoId) stopVideo();
         else showIdle();
+      }
+      const bannerEl = document.getElementById('idleBanner');
+      if (bannerEl) {
+        const bt = String(s.bannerText || '').trim();
+        if (bt) {
+          bannerEl.textContent = bt;
+          bannerEl.classList.add('show');
+        } else {
+          bannerEl.textContent = '';
+          bannerEl.classList.remove('show');
+        }
       }
       updateIdleExtras(s.history || []);
     });
@@ -830,6 +844,23 @@
       }
     }
     setInterval(checkUpNextAlert, 1000);
+
+
+    // --- SCREEN WAKE LOCK ---
+    let wakeLockSentinel = null;
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || document.hidden) return;
+      try {
+        if (wakeLockSentinel) return;
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      } catch {}
+    }
+    document.addEventListener('click', requestWakeLock, { passive: true });
+    document.addEventListener('touchstart', requestWakeLock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestWakeLock();
+    });
 
     initHost();
   </script>
