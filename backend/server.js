@@ -12,8 +12,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const ADMIN_TOKEN_TTL = 10 * 60 * 1000;
+const SESSION_TTL_MS = 48 * 60 * 60 * 1000;
+const ADMIN_TOKEN_TTL = 24 * 60 * 60 * 1000;
 const MAX_PARTIES = 300;
 const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
