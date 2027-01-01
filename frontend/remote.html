@@ -580,7 +580,7 @@
     let partyVerified = false;
 
     let controlsUnlocked = false;
-    const AUTO_LOCK_MS = 10 * 60 * 1000;
+    const AUTO_LOCK_MS = 24 * 60 * 60 * 1000;
     let autoLockTimer = null;
 
     async function verifyAdminToken() {
@@ -1262,7 +1262,10 @@
     async function loadRecommendations() {
       if (recommendLoaded) return;
       try {
-        const r = await fetch(API + '/api/recommend', { signal: AbortSignal.timeout(15000) });
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 15000);
+        const r = await fetch(API + '/api/recommend', { signal: ctrl.signal });
+        clearTimeout(tid);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         
@@ -1292,19 +1295,21 @@
     ];
 
     function renderRecommendChips(chips) {
+      const list = Array.isArray(chips) && chips.length ? chips : RECOMMEND_CHIPS_FALLBACK;
       const el = document.getElementById('recommendChips');
-      el.innerHTML = chips.map((c, i) => `
-        <button class="rec-chip" data-idx="${i}"><span>${c.emoji}</span>${escapeHtml(c.label)}</button>`).join('');
+      el._chips = list;
+      el.innerHTML = list.map((c, i) => `
+        <button type="button" class="rec-chip" data-idx="${i}"><span>${c.emoji || '🎤'}</span>${escapeHtml(c.label)}</button>`).join('');
       if (!el._wired) {
         el._wired = true;
         el.addEventListener('click', (e) => {
           const btn = e.target.closest('.rec-chip');
           if (!btn) return;
-          const chip = (el._chips || [])[parseInt(btn.dataset.idx)];
+          const idx = parseInt(btn.dataset.idx, 10);
+          const chip = (el._chips || RECOMMEND_CHIPS_FALLBACK)[idx];
           if (chip) pickChip(chip);
         });
       }
-      el._chips = chips;
     }
     function renderRecommendItems(items) {
       const el = document.getElementById('recommendResults');
@@ -1327,10 +1332,13 @@
       const myReq = ++searchRequestId;
       document.getElementById('searchSpinner').classList.remove('hidden');
       try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 20000);
         const r = await fetch(
           API + `/api/search?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(currentFilter)}`,
-          { signal: AbortSignal.timeout(20000) }
+          { signal: ctrl.signal }
         );
+        clearTimeout(tid);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         if (myReq !== searchRequestId) return;
@@ -1376,29 +1384,36 @@
     function renderResultsFooter() {
       const footer = document.getElementById('resultsFooter');
       const chipsEl = document.getElementById('resultsChips');
-      if (!currentItems.length) { footer.classList.remove('show'); return; }
       const chips = RECOMMEND_CHIPS_FALLBACK;
+      chipsEl._chips = chips;
       chipsEl.innerHTML = chips.map((c, i) => `
-        <button class="rec-chip" data-idx="${i}"><span>${c.emoji}</span>${escapeHtml(c.label)}</button>`).join('');
+        <button type="button" class="rec-chip" data-idx="${i}"><span>${c.emoji || '🎤'}</span>${escapeHtml(c.label)}</button>`).join('');
       if (!chipsEl._wired) {
         chipsEl._wired = true;
         chipsEl.addEventListener('click', (e) => {
           const btn = e.target.closest('.rec-chip');
           if (!btn) return;
-          const chip = (chipsEl._chips || [])[btn.dataset.idx];
+          const idx = parseInt(btn.dataset.idx, 10);
+          const chip = (chipsEl._chips || RECOMMEND_CHIPS_FALLBACK)[idx];
           if (chip) pickChip(chip);
         });
       }
-      chipsEl._chips = chips;
       footer.classList.add('show');
     }
     function pickChip(chip) {
-      document.getElementById('searchQuery').value =
-        chip.query.replace(/\s*karaoke.*$/i, '').trim() || chip.query;
+      if (!chip || !chip.query) return;
+      clearTimeout(searchDebounce);
+      const input = document.getElementById('searchQuery');
+      input.value = chip.query.replace(/\s*karaoke.*$/i, '').trim() || chip.label || chip.query;
+      input.blur();
       document.getElementById('searchClear').style.display = 'flex';
       currentFilter = chip.filter || 'karaoke';
       document.querySelectorAll('.filter-chip').forEach(c =>
         c.classList.toggle('active', c.dataset.filter === currentFilter));
+      const panel = document.getElementById('panel-search');
+      if (panel && panel.scrollIntoView) {
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
       runSearch(chip.query, currentFilter);
     }
 
@@ -1930,6 +1945,10 @@
 
     let lastTouch = 0;
     document.addEventListener('touchend', e => {
+      if (e.target.closest('button, a, input, select, textarea, .rec-chip, .sr-add-btn, .filter-chip, .ctrl-btn')) {
+        lastTouch = Date.now();
+        return;
+      }
       const now = Date.now();
       if (now - lastTouch < 300) e.preventDefault();
       lastTouch = now;
