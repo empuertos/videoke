@@ -218,7 +218,7 @@
       
       <div id="idleStats"></div>
       <div id="idleRecent">
-        <div class="ir-title">🔥 Just Sang Tonight</div>
+        <div class="ir-title" id="idleRecentTitle">🔥 Just Sang Recently</div>
         <div class="ir-list" id="idleRecentList"></div>
       </div>
 
@@ -671,6 +671,13 @@
         `<span class="idle-stat-pill">🎵 <b>${history.length}</b> sung</span>` +
         `<span class="idle-stat-pill">👥 <b>${singers.size}</b> singer${singers.size === 1 ? '' : 's'}</span>`;
       statsEl.classList.add('show');
+      const titleEl = document.getElementById('idleRecentTitle');
+      if (titleEl) {
+        const hour = new Date().getHours();
+        const period = hour >= 5 && hour < 12 ? 'This Morning'
+          : (hour >= 12 && hour < 18 ? 'This Afternoon' : 'Tonight');
+        titleEl.textContent = `🔥 Just Sang ${period}`;
+      }
       listEl.innerHTML = history.slice(0, 3).map(h =>
         `<span class="ir-chip">🎤 <b>${esc(h.singer || 'Guest')}</b> — ${esc((h.title || 'Song').slice(0, 28))}</span>`
       ).join('');
