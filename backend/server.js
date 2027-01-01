@@ -111,6 +111,7 @@ function loadSessions() {
       s.history = Array.isArray(s.history) ? s.history : [];
       s.favorites = Array.isArray(s.favorites) ? s.favorites : [];
       s.failedVideos = Array.isArray(s.failedVideos) ? s.failedVideos : [];
+      s.bannerText = typeof s.bannerText === 'string' ? s.bannerText.slice(0, 80) : '';
       sessions.set(s.hostCode, s);
       partyIndex.set(s.partyCode, s.hostCode);
     }
@@ -259,13 +260,20 @@ function computeStats(session) {
   };
 }
 
+function publicSong(song) {
+  if (!song) return song;
+  const { ownerToken, ...rest } = song;
+  return rest;
+}
+
 function buildStatePayload(session) {
   return {
     partyCode: session.partyCode,
     partyActive: session.partyActive !== false,
-    queue: session.queue,
-    nowPlaying: session.nowPlaying,
-    history: session.history.slice(0, 20),
+    bannerText: session.bannerText || '',
+    queue: session.queue.map(publicSong),
+    nowPlaying: publicSong(session.nowPlaying),
+    history: session.history.slice(0, 20).map(publicSong),
     favorites: session.favorites,
     stats: computeStats(session),
   };
@@ -488,6 +496,16 @@ app.post('/api/admin/clear-failed', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/admin/banner', requireAdmin, (req, res) => {
+  const session = req.adminSession;
+  const text = String(req.body?.text || '').trim().slice(0, 80);
+  session.bannerText = text;
+  session.lastActivityAt = Date.now();
+  broadcastState(session);
+  scheduleSave();
+  res.json({ ok: true, bannerText: text });
+});
+
 // --- UPGRADED SEARCH API (Multi-Instance Parallel Fallback) ---
 const PIPED_INSTANCES = [
   'https://pipedapi.adminforge.de',
@@ -498,8 +516,10 @@ const PIPED_INSTANCES = [
 ];
 
 const DUET_RE = /\b(duet|boy\s*\/?\s*girl|male\s*\/?\s*female|with\s+vocal\s+guide)\b/i;
-const NON_KARAOKE_RE = /\b(official\s+(music\s+)?video|vevo|live\s+(at|in|performance|concert)|concert|music\s+video|official\s+audio)\b/i;
-const KARAOKE_HINT_RE = /\b(karaoke|ktv|minus\s*one|instrumental|backing\s*track|sing\s*along|lyrics)\b/i;
+const NON_KARAOKE_RE = /(#shorts|\bshorts\b|\bofficial\s+(music\s+)?video\b|\bofficial\s+mv\b|\bvevo\b|\blive\s+(at|in|performance|concert)\b|\bconcert\b|\bmusic\s+video\b|\bofficial\s+audio\b|\bteaser\b|\btrailer\b|\breaction\b|\bpodcast\b|\btiktok\s+compilation\b)/i;
+const KARAOKE_STRONG_RE = /\b(karaoke|ktv|minus\s*one|videoke)\b/i;
+const KARAOKE_MED_RE = /\b(instrumental|backing\s*track|sing\s*along|no\s*vocals|vocal\s*removed)\b/i;
+const KARAOKE_HINT_RE = /\b(karaoke|ktv|minus\s*one|videoke|instrumental|backing\s*track|sing\s*along|no\s*vocals|vocal\s*removed|lyrics)\b/i;
 
 function extractVideoId(urlOrId) {
   if (!urlOrId) return '';
@@ -514,6 +534,7 @@ async function pipedSearch(instance, q, signal) {
   const data = await res.json();
   return (data.items || [])
     .map((x) => {
+      if (x.isShort === true || /\/shorts\//i.test(x.url || '')) return null;
       const vid = extractVideoId(x.url || x.videoId || '');
       if (!vid) return null;
       const title = x.title || '';
@@ -565,21 +586,43 @@ async function parallelSearch(q) {
   }
 }
 
+function scoreKaraokeResult(item, filter) {
+  const t = item.title || '';
+  let score = 0;
+  if (KARAOKE_STRONG_RE.test(t)) score += 5;
+  if (KARAOKE_MED_RE.test(t)) score += 3;
+  if (/\blyrics\b/i.test(t)) score += 1;
+  if (NON_KARAOKE_RE.test(t)) score -= 10;
+  if (filter === 'duet' && item.isDuet) score += 4;
+  return score;
+}
+
 app.get('/api/search', rateLimit('search', 40), async (req, res) => {
   const q = String(req.query.q || '').trim();
   const filter = String(req.query.filter || 'karaoke').toLowerCase();
   if (!q) return res.json({ results: [] });
 
-  const searchQuery = filter === 'duet' && !/duet/i.test(q) ? q + ' duet karaoke' : (!/karaoke/i.test(q) ? q + ' karaoke' : q);
+  const searchQuery = filter === 'duet' && !/duet/i.test(q)
+    ? q + ' duet karaoke'
+    : (!KARAOKE_STRONG_RE.test(q) && !/\binstrumental\b/i.test(q) ? q + ' karaoke' : q);
   const results = await parallelSearch(searchQuery);
 
-  let filtered = results.filter((x) => KARAOKE_HINT_RE.test(x.title) && !NON_KARAOKE_RE.test(x.title));
+  const ranked = results
+    .map((item, idx) => ({ item, idx, score: scoreKaraokeResult(item, filter) }))
+    .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+    .map((entry) => entry.item);
+
+  const clean = ranked.filter((x) => !NON_KARAOKE_RE.test(x.title));
+  const karaokeOnly = clean.filter((x) => KARAOKE_HINT_RE.test(x.title));
+  let finalList = karaokeOnly.length > 0 ? karaokeOnly : (clean.length > 0 ? clean : ranked);
+
   if (filter === 'duet') {
-    const duets = (filtered.length > 0 ? filtered : results).filter((x) => x.isDuet);
-    filtered = duets.length > 0 ? duets : filtered;
+    const duets = finalList.filter((x) => x.isDuet);
+    finalList = duets.length > 0 ? duets : ranked.filter((x) => x.isDuet && !NON_KARAOKE_RE.test(x.title));
+    if (finalList.length === 0) finalList = karaokeOnly.length > 0 ? karaokeOnly : ranked;
   }
 
-  res.json({ results: filtered.length > 0 ? filtered : results });
+  res.json({ results: finalList });
 });
 
 app.get('/api/recommend', rateLimit('search', 40), async (_req, res) => {
@@ -665,13 +708,14 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('addSong', ({ videoId, title, singer, duetPart, party } = {}) => {
+  socket.on('addSong', ({ videoId, title, singer, duetPart, party, ownerToken } = {}) => {
     const session = getSessionBySocket(socket, party);
     if (!session || session.partyActive === false) {
       return socket.emit('error', 'Join a valid party first.');
     }
     const cleanVid = extractVideoId(videoId);
     if (!cleanVid) return socket.emit('error', 'Invalid YouTube video ID.');
+    const cleanOwner = typeof ownerToken === 'string' ? ownerToken.trim().slice(0, 80) : '';
 
     const song = {
       id: session.nextSongId++,
@@ -679,10 +723,12 @@ io.on('connection', (socket) => {
       title: String(title || 'YouTube Video (' + cleanVid + ')').slice(0, 200),
       singer: String(singer || 'Guest').slice(0, 60),
       duetPart: duetPart || null,
+      ownerToken: cleanOwner || null,
       addedAt: Date.now(),
     };
     session.queue.push(song);
     session.lastActivityAt = Date.now();
+    socket.emit('mySongAdded', { id: song.id, partyCode: session.partyCode });
     if (!session.nowPlaying) advance(session, false);
     else {
       broadcastState(session);
@@ -757,15 +803,38 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('removeSong', ({ songId, id, adminToken, party } = {}) => {
-    const targetId = songId ?? id;
-    const session = requireSocketAdmin(adminToken, party, 'removeSong');
+  socket.on('setBanner', ({ text, adminToken, party } = {}) => {
+    const session = requireSocketAdmin(adminToken, party, 'setBanner');
     if (session) {
-      session.queue = session.queue.filter((q) => q.id !== targetId);
+      session.bannerText = String(text || '').trim().slice(0, 80);
       session.lastActivityAt = Date.now();
       broadcastState(session);
       scheduleSave();
     }
+  });
+
+  socket.on('removeSong', ({ songId, id, adminToken, ownerToken, party } = {}) => {
+    const targetId = songId ?? id;
+    const session = getSessionBySocket(socket, party);
+    if (!session) {
+      socket.emit('error', 'Party not found or expired.');
+      return;
+    }
+    const isAdmin = verifyAdminToken(adminToken, session.hostCode);
+    if (!isAdmin) {
+      const target = session.queue.find((q) => q.id === targetId);
+      const cleanOwner = typeof ownerToken === 'string' ? ownerToken.trim().slice(0, 80) : '';
+      const isOwner = Boolean(target && target.ownerToken && cleanOwner && target.ownerToken === cleanOwner);
+      if (!isOwner) {
+        socket.emit('adminRejected', { action: 'removeSong' });
+        socket.emit('error', 'Only the song owner or admin can remove this song.');
+        return;
+      }
+    }
+    session.queue = session.queue.filter((q) => q.id !== targetId);
+    session.lastActivityAt = Date.now();
+    broadcastState(session);
+    scheduleSave();
   });
 
   socket.on('moveSong', ({ songId, id, direction, adminToken, party } = {}) => {
