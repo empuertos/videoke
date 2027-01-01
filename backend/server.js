@@ -112,6 +112,7 @@ function loadSessions() {
       s.favorites = Array.isArray(s.favorites) ? s.favorites : [];
       s.failedVideos = Array.isArray(s.failedVideos) ? s.failedVideos : [];
       s.bannerText = typeof s.bannerText === 'string' ? s.bannerText.slice(0, 80) : '';
+      s.queueLocked = Boolean(s.queueLocked);
       sessions.set(s.hostCode, s);
       partyIndex.set(s.partyCode, s.hostCode);
     }
@@ -266,16 +267,33 @@ function publicSong(song) {
   return rest;
 }
 
+function computeLeaderboard(session) {
+  const counts = new Map();
+  for (const h of session.history || []) {
+    const raw = String(h.singer || 'Guest').replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const key = raw.toLowerCase();
+    if (!key) continue;
+    const prev = counts.get(key);
+    if (prev) prev.count += 1;
+    else counts.set(key, { singer: raw, count: 1 });
+  }
+  return Array.from(counts.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+}
+
 function buildStatePayload(session) {
   return {
     partyCode: session.partyCode,
     partyActive: session.partyActive !== false,
     bannerText: session.bannerText || '',
+    queueLocked: Boolean(session.queueLocked),
     queue: session.queue.map(publicSong),
     nowPlaying: publicSong(session.nowPlaying),
     history: session.history.slice(0, 20).map(publicSong),
     favorites: session.favorites,
     stats: computeStats(session),
+    leaderboard: computeLeaderboard(session),
   };
 }
 
@@ -713,6 +731,9 @@ io.on('connection', (socket) => {
     if (!session || session.partyActive === false) {
       return socket.emit('error', 'Join a valid party first.');
     }
+    if (session.queueLocked) {
+      return socket.emit('error', 'Queue is paused by the host right now.');
+    }
     const cleanVid = extractVideoId(videoId);
     if (!cleanVid) return socket.emit('error', 'Invalid YouTube video ID.');
     const cleanOwner = typeof ownerToken === 'string' ? ownerToken.trim().slice(0, 80) : '';
@@ -813,6 +834,16 @@ io.on('connection', (socket) => {
     }
   });
 
+  socket.on('setQueueLocked', ({ locked, adminToken, party } = {}) => {
+    const session = requireSocketAdmin(adminToken, party, 'setQueueLocked');
+    if (session) {
+      session.queueLocked = Boolean(locked);
+      session.lastActivityAt = Date.now();
+      broadcastState(session);
+      scheduleSave();
+    }
+  });
+
   socket.on('removeSong', ({ songId, id, adminToken, ownerToken, party } = {}) => {
     const targetId = songId ?? id;
     const session = getSessionBySocket(socket, party);
@@ -844,7 +875,7 @@ io.on('connection', (socket) => {
       const idx = session.queue.findIndex((q) => q.id === targetId);
       if (idx > -1) {
         const [item] = session.queue.splice(idx, 1);
-        const newIdx = direction === 'up' ? Math.max(0, idx - 1) : Math.min(session.queue.length, idx + 1);
+        const newIdx = direction === 'top' ? 0 : (direction === 'up' ? Math.max(0, idx - 1) : Math.min(session.queue.length, idx + 1));
         session.queue.splice(newIdx, 0, item);
         session.lastActivityAt = Date.now();
         broadcastState(session);
