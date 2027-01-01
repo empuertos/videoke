@@ -448,6 +448,14 @@
           <img id="adminQRImg" src="" style="width:200px;height:200px;border-radius:8px;background:#fff;padding:8px">
           <div id="adminCodeText" style="font-family:ui-monospace,monospace;font-size:22px;font-weight:800;color:#ffd700;margin-top:10px;letter-spacing:3px"></div>
         </div>
+        <div style="margin-bottom:10px;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,215,0,0.25);border-radius:10px">
+          <div style="font-size:11px;font-weight:800;color:#ffd700;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px">🎉 TV Event Banner</div>
+          <input type="text" id="bannerInput" maxlength="80" placeholder="e.g. Happy Birthday! / Family Reunion" style="width:100%;margin-bottom:8px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.35);color:#fff;font-size:13px">
+          <div style="display:flex;gap:8px">
+            <button type="button" class="primary" onclick="saveEventBanner()" style="flex:1;padding:9px 10px;font-size:12px">💾 Save Banner</button>
+            <button type="button" class="secondary" onclick="clearEventBanner()" style="padding:9px 12px;font-size:12px">Clear</button>
+          </div>
+        </div>
         <button class="primary" onclick="viewHostScreen()" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#3b82f6,#2563eb)">📺 View TV Display</button>
         <button class="primary" onclick="adminAction('end-party')" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#6b7280,#4b5563)">🚫 End Party</button>
         <button class="primary" onclick="adminAction('stop')" style="width:100%;margin-bottom:8px">⏹ Force Stop</button>
@@ -1123,6 +1131,40 @@
     // === even if the socket's party association was lost on       ===
     // === reconnect. Prevents silent "added but never played".     ===
     // ================================================================
+    function getClientToken() {
+      let tok = localStorage.getItem('videoke:clientToken');
+      if (!tok) {
+        tok = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : ('dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+        localStorage.setItem('videoke:clientToken', tok);
+      }
+      return tok;
+    }
+    function getMySongIds() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('videoke:mySongIds') || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+    function rememberMySongId(id) {
+      if (id == null) return;
+      const list = getMySongIds();
+      if (!list.includes(id)) {
+        list.push(id);
+        localStorage.setItem('videoke:mySongIds', JSON.stringify(list.slice(-100)));
+      }
+    }
+    function forgetMySongId(id) {
+      const list = getMySongIds().filter(x => x !== id);
+      localStorage.setItem('videoke:mySongIds', JSON.stringify(list));
+    }
+    function isMySongId(id) {
+      return getMySongIds().includes(id);
+    }
+
     function emitAddSong(videoId, title, singer) {
       if (!partyVerified || !partyCode) {
         toast('🚫 You must join the party first.', 'error');
@@ -1133,6 +1175,7 @@
         title: title,
         singer: singer,
         party: partyCode,
+        ownerToken: getClientToken(),
       });
       if (navigator.vibrate) navigator.vibrate(20);
       return true;
@@ -1705,7 +1748,18 @@
       socket.emit('volume', { value: e.target.value, adminToken, party: partyCode });
     });
 
+    socket.on('mySongAdded', (data = {}) => {
+      if (data.id != null) {
+        rememberMySongId(data.id);
+        if (lastState) renderQueue(lastState);
+      }
+    });
+
     socket.on('state', s => {
+      const bannerInput = document.getElementById('bannerInput');
+      if (bannerInput && document.activeElement !== bannerInput && typeof s.bannerText === 'string') {
+        bannerInput.value = s.bannerText;
+      }
       if (!partyVerified) return;
       
       lastState = s;
@@ -1774,10 +1828,14 @@
       
       const baseWait = s.nowPlaying ? 1 : 0;
       qEl.innerHTML = s.queue.map((q, i) => {
-        const isMe = matchesMe(q.singer);
+        const isOwnedByDevice = isMySongId(q.id);
+        const isMe = isOwnedByDevice || matchesMe(q.singer);
         const displayTitle = q.title || q.videoId || 'Unknown';
         const lockClass = controlsUnlocked ? '' : ' locked';
         const lockTitle = controlsUnlocked ? '' : 'Admin only';
+        const canRemove = controlsUnlocked || isOwnedByDevice;
+        const removeLockClass = canRemove ? '' : ' locked';
+        const removeTitle = controlsUnlocked ? 'Remove song' : (isOwnedByDevice ? 'Cancel my song' : 'Admin only');
         const waitText = (i === 0 && !s.nowPlaying) ? 'Up next' : `~${(i + baseWait) * 3} min`;
         return `
           <div class="queue-item ${isMe ? 'is-me' : ''}" data-id="${q.id}">
@@ -1790,7 +1848,7 @@
             <div class="actions">
               ${i > 0 ? `<button class="q-act${lockClass}" data-act="up" title="${lockTitle}">↑</button>` : ''}
               ${i < s.queue.length - 1 ? `<button class="q-act${lockClass}" data-act="down" title="${lockTitle}">↓</button>` : ''}
-              <button class="q-act remove${lockClass}" data-act="remove" title="${lockTitle}">✕</button>
+              <button class="q-act remove${removeLockClass}" data-act="remove" title="${removeTitle}">✕</button>
             </div>
           </div>`;
       }).join('');
@@ -1808,13 +1866,51 @@
     }
 
     function removeSong(id) {
-      if (!controlsUnlocked) {
+      const owned = isMySongId(id);
+      if (!controlsUnlocked && !owned) {
         toast('🔒 Admin only. Enter password to manage the queue.', 'error');
         promptUnlock();
         return;
       }
-      if (confirm('Remove this song?')) socket.emit('removeSong', { id, adminToken, party: partyCode });
+      const msg = (!controlsUnlocked && owned) ? 'Cancel your reserved song?' : 'Remove this song?';
+      if (confirm(msg)) {
+        socket.emit('removeSong', { id, adminToken, ownerToken: getClientToken(), party: partyCode });
+        if (owned) forgetMySongId(id);
+      }
     }
+
+    function saveEventBanner() {
+      if (!adminToken) {
+        toast('🔒 Admin access required.', 'error');
+        return;
+      }
+      const el = document.getElementById('bannerInput');
+      const text = el ? el.value.trim().slice(0, 80) : '';
+      socket.emit('setBanner', { text, adminToken, party: partyCode });
+      toast(text ? '🎉 TV Banner updated!' : 'Banner cleared', 'success');
+    }
+
+    function clearEventBanner() {
+      const el = document.getElementById('bannerInput');
+      if (el) el.value = '';
+      saveEventBanner();
+    }
+
+    // --- SCREEN WAKE LOCK ---
+    let wakeLockSentinel = null;
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || document.hidden) return;
+      try {
+        if (wakeLockSentinel) return;
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      } catch {}
+    }
+    document.addEventListener('click', requestWakeLock, { passive: true });
+    document.addEventListener('touchstart', requestWakeLock, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestWakeLock();
+    });
     function moveSong(id, dir) {
       if (!controlsUnlocked) {
         toast('🔒 Admin only. Enter password to reorder.', 'error');
