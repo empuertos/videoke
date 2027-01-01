@@ -1,190 +1,188 @@
-🎤 VIDEoke YT
+# 🎤 VIDEoke YT
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
-Modern multi-tenant YouTube-powered videoke (karaoke) system
+**Modern multi-tenant YouTube-powered videoke (karaoke) system**
 
 Guests scan a QR code, search or paste YouTube links, and songs play automatically on the host screen.
 No downloads. No local files. 100% YouTube streaming.
 
-https://img.shields.io/badge/Node.js-%3E%3D18.17-339933?logo=nodedotjs&logoColor=white
-https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white
-https://img.shields.io/badge/Socket.IO-4.x-010101?logo=socketdotio&logoColor=white
-https://img.shields.io/badge/License-MIT-yellow
-https://img.shields.io/badge/100%25%20Free-No%20Ads%20Forever-brightgreen
+[](https://nodejs.org)
+[](https://expressjs.com)
+[](https://socket.io)
+[](#-license)
+[](#-100-free--no-fees-no-ads-forever)
 
-Created with ❤️ by Steve
+Created with ❤️ by **Steve**
 
-</div>
-
----
-
-🎁 100% Free — No Fees, No Ads, Forever
-
-VIDEoke YT is completely free for everyone. No signup, no subscription, no paywall, no ads, no hidden fees, no trackers. Anyone can start a karaoke party in 5 seconds — scan a QR, pick a song, sing. That's it.
-
-· ✅ No account required
-· ✅ No credit card
-· ✅ No ads — zero ad networks, zero sponsored content, zero popups
-· ✅ No tracking — no Google Analytics, no Facebook Pixel, no cookies
-· ✅ No limits on parties
-· ✅ Open source (MIT) — fork it, self-host it, do whatever you want
-· ✅ Any device — phone, tablet, laptop, smart TV
-· ✅ Installable (PWA) — add to home screen on Android and iOS
-
-If this app made your karaoke night better and you'd like to say thank you, you're welcome to send a small tip via GCash, Maya, PalawanPay, or GoTyme. It's totally optional — VIDEoke YT will always be free.
-
-<div align="center">
-
-<table>
-  <tr>
-    <td align="center" width="25%">
-      <img src="./frontend/support-qr-gcash.png" alt="GCash QR" width="180" /><br>
-      <b>💙 GCash</b>
-    </td>
-    <td align="center" width="25%">
-      <img src="./frontend/support-qr-maya.png" alt="Maya QR" width="180" /><br>
-      <b>💚 Maya</b>
-    </td>
-    <td align="center" width="25%">
-      <img src="./frontend/support-qr-palawanpay.png" alt="PalawanPay QR" width="180" /><br>
-      <b>💛 PalawanPay</b>
-    </td>
-    <td align="center" width="25%">
-      <img src="./frontend/support-qr-gotyme.png" alt="GoTyme QR" width="180" /><br>
-      <b>🩵 GoTyme</b>
-    </td>
-  </tr>
-</table>
-
-📱 Scan any QR with your phone camera
-
-💝 Every tip keeps the servers running. Thank you! 🙏
-
-</div>
+&lt;/div&gt;
 
 ---
 
-📖 Table of Contents
+## 🎁 100% Free — No Fees, No Ads, Forever
 
-· Overview
-· Features
-· Architecture
-· Tech Stack
-· Prerequisites
-· Local Development
-· Deployment
-· Environment Variables
-· Project Structure
-· API Reference
-· Security
-· Changelog
-· Troubleshooting
-· FAQ
-· Contributing
-· Support the Developer
-· License
-· Credits
+**VIDEoke YT is completely free for everyone.** No signup, no subscription, no paywall, **no ads**, no hidden fees, no trackers. Anyone can start a karaoke party in 5 seconds — scan a QR, pick a song, sing. That's it.
 
----
+- ✅ **No account required**
+- ✅ **No credit card**
+- ✅ **No ads** — zero ad networks, zero sponsored content, zero popups
+- ✅ **No tracking** — no Google Analytics, no Facebook Pixel, no cookies
+- ✅ **No limits on parties**
+- ✅ **Open source (MIT)** — fork it, self-host it, do whatever you want
+- ✅ **Any device** — phone, tablet, laptop, smart TV
+- ✅ **Installable (PWA)** — add to home screen on Android and iOS
 
-<a id="overview"></a>
+If this app made your karaoke night better and you'd like to say thank you, you're welcome to send a small tip via **GCash**, **Maya**, **PalawanPay**, or **GoTyme**. **It's totally optional** — VIDEoke YT will always be free.
 
-🎯 Overview
+&lt;div align=&quot;center&quot;&gt;
 
-VIDEoke YT turns any TV or laptop into a full karaoke machine powered entirely by YouTube. Guests join with a 6-character party code or QR scan, browse the karaoke catalog, and reserve songs from their phones. The host screen plays them back-to-back, auto-skips broken videos, and announces each singer with an AI voice.
+&lt;table&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gcash.png&quot; alt=&quot;GCash QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💙 GCash&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-maya.png&quot; alt=&quot;Maya QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💚 Maya&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-palawanpay.png&quot; alt=&quot;PalawanPay QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💛 PalawanPay&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot; width=&quot;25%&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gotyme.png&quot; alt=&quot;GoTyme QR&quot; width=&quot;180&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;🩵 GoTyme&lt;/b&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
 
-The system is multi-tenant — a single backend can host up to 300 simultaneous parties, each with its own isolated queue, playlist, and admin controls. Perfect for:
+**📱 Scan any QR with your phone camera**
 
-· 🏠 House parties
-· 🍺 Bar / resto videoke nights
-· 🎉 Events and celebrations
-· 🎂 Birthdays, weddings, reunions
-· 💼 Company events
+💝 *Every tip keeps the servers running. Thank you!* 🙏
 
----
-
-<a id="features"></a>
-
-✨ Features
-
-💝 Free Forever
-
-· 100% free — no fees, no ads, no paywall, no subscriptions
-· No signup, no login — scan a QR, pick a song, sing
-· Anyone can use it — any phone, any TV, anywhere
-· Optional tips — GCash, Maya, PalawanPay, and GoTyme QR codes on the landing page
-· Open source — MIT licensed, self-host or fork freely
-· No data collection — no analytics trackers, no cookies, no user profiles
-
-📲 Installable PWA (No APK needed)
-
-· Install to Home Screen — native app experience on Android and iOS
-· Separate manifests — Home and Remote pages install as distinct apps
-· Always updated — runs entirely in the browser, no need to download new files
-· Safe & secure — no APK warnings; passes all PWA validation criteria
-
-📖 FAQ Page
-
-· Dedicated /faq page — clean, styled, mobile-friendly
-· Bilingual — English and Tagalog toggle for better understanding
-· Accessible from — landing page footer, remote header (❓ Help button), host idle screen
-· Covers — getting started, remote controls, privacy, troubleshooting, advanced tips
-
-🏢 Multi-Tenant Architecture
-
-· 300 concurrent parties per backend instance
-· Auto-generated credentials — every party gets a unique Host Code, Party Code, and Admin Password
-· 24-hour party TTL — sessions auto-expire; perfect for a whole night
-· Session recovery — queue and history persist to disk; survives server restarts (with persistent storage)
-· Isolated state — one party's queue can never leak into another's
-
-📊 Live Stats
-
-· Landing-page stats bar — shows 🟢 online · 🎉 active parties · 👥 unique visitors
-· Auto-refreshes every 15 seconds
-· /api/stats endpoint — public JSON with onlineVisitors, totalVisitors, activeParties, peakOnlineAllTime, etc.
-
-🎵 Host Screen (TV / PC / Laptop)
-
-· Auto-play — as soon as a song is added, it starts
-· Auto-skip (Watchdog) — deleted, blocked, or restricted videos are skipped automatically within 10 seconds
-· Floating Mini-Player — tap the minimize button to keep the video playing in the corner while showing the QR code and queue behind it
-· AI Voice Announcer — TTS announces "Next up, Juan, singing Tadhana by Moira"
-· Smart HUD fade — "Now Singing" and "Reserved" boxes fade to 55% after 5 seconds so lyrics stay visible
-· Always-visible mini QR — small QR + party code at the bottom-left
-· Duet support — announces "singing the boy part" / "girl part"
-· Keyboard shortcuts — P pause/play, S skip, F fullscreen, M minimize
-
-📱 Remote Controller (Mobile)
-
-· Prominent Help Button — Blue ❓ Help button on Remote header + inline link under the name
-· Change Party Code — Easily switch to a different party via the header or the red button in the share section
-· Search or paste — paste a YouTube link, or use our ultra-fast parallel search
-· Lightning-fast Search — Promise.any fetches from multiple Piped instances simultaneously and returns the first successful result
-· Dynamic Recommendations — refreshes every 15 minutes with fresh, trending karaoke searches
-· Karaoke-only search — strict filtering: rejects official music videos, concerts, live performances
-· Voice search — speak a song title to search hands-free
-· Duet detection — automatically detects duets and asks "Boy Part or Girl Part?"
-· Guest auto-naming — no name? Automatically "Guest 123" (stable per device)
-
-🔒 Security
-
-· Admin-locked controls — pause, skip, stop, and volume are locked by default
-· Admin password — 8-character password per party, required to unlock controls
-· Auto-lock — controls re-lock after 10 minutes of inactivity
-· Per-party tokens — an admin token from party A cannot control party B
-· Encrypted at rest — admin passwords stored with AES-256-GCM
-· Rate limits — session creation, search, yt-info, admin login, host-verify, party-verify all rate-limited
-· XSS-safe rendering — all user content rendered with textContent-safe patterns and data-* attributes
+&lt;/div&gt;
 
 ---
 
-<a id="architecture"></a>
+## 📖 Table of Contents
 
-🏗️ Architecture
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Prerequisites](#prerequisites)
+- [Local Development](#local-development)
+- [Deployment](#deployment)
+- [Environment Variables](#environment-variables)
+- [Project Structure](#project-structure)
+- [API Reference](#api-reference)
+- [Security](#security)
+- [Changelog](#changelog)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+- [Support the Developer](#support-the-developer)
+- [License](#license)
+- [Credits](#credits)
+
+---
+
+&lt;a id=&quot;overview&quot;&gt;&lt;/a&gt;
+## 🎯 Overview
+
+**VIDEoke YT** turns any TV or laptop into a full karaoke machine powered entirely by YouTube. Guests join with a 6-character party code or QR scan, browse the karaoke catalog, and reserve songs from their phones. The host screen plays them back-to-back, auto-skips broken videos, and announces each singer with an AI voice.
+
+The system is **multi-tenant** — a single backend can host up to **300 simultaneous parties**, each with its own isolated queue, playlist, and admin controls. Perfect for:
+
+- 🏠 House parties
+- 🍺 Bar / resto videoke nights
+- 🎉 Events and celebrations
+- 🎂 Birthdays, weddings, reunions
+- 💼 Company events
+
+---
+
+&lt;a id=&quot;features&quot;&gt;&lt;/a&gt;
+## ✨ Features
+
+### 💝 Free Forever
+
+- **100% free** — no fees, no ads, no paywall, no subscriptions
+- **No signup, no login** — scan a QR, pick a song, sing
+- **Anyone can use it** — any phone, any TV, anywhere
+- **Optional tips** — GCash, Maya, PalawanPay, and GoTyme QR codes on the landing page
+- **Open source** — MIT licensed, self-host or fork freely
+- **No data collection** — no analytics trackers, no cookies, no user profiles
+
+### 📲 Installable PWA (No APK needed)
+
+- **Install to Home Screen** — native app experience on Android and iOS
+- **Separate manifests** — Home and Remote pages install as distinct apps
+- **Always updated** — runs entirely in the browser, no need to download new files
+- **Safe & secure** — no APK warnings; passes all PWA validation criteria
+
+### 📖 FAQ Page
+
+- **Dedicated `/faq` page** — clean, styled, mobile-friendly
+- **Bilingual** — English and Tagalog toggle for better understanding
+- **Accessible from** — landing page footer, remote header (❓ Help button), host idle screen
+- **Covers** — getting started, remote controls, privacy, troubleshooting, advanced tips
+
+### 🏢 Multi-Tenant Architecture
+
+- **300 concurrent parties** per backend instance
+- **Auto-generated credentials** — every party gets a unique Host Code, Party Code, and Admin Password
+- **2-day (48-hour) party TTL** — sessions auto-expire; perfect for a whole night
+- **Session recovery** — queue and history persist to disk; survives server restarts (with persistent storage)
+- **Isolated state** — one party's queue can never leak into another's
+
+### 📊 Live Stats
+
+- **Landing-page stats bar** — shows 🟢 online · 🎉 active parties · 👥 unique visitors
+- **Auto-refreshes every 15 seconds**
+- **`/api/stats` endpoint** — public JSON with `onlineVisitors`, `totalVisitors`, `activeParties`, `peakOnlineAllTime`, etc.
+
+### 🎵 Host Screen (TV / PC / Laptop)
+
+- **Auto-play** — as soon as a song is added, it starts
+- **Auto-skip (Watchdog)** — deleted, blocked, or restricted videos are skipped automatically within 10 seconds
+- **Floating Mini-Player** — tap the minimize button to keep the video playing in the corner while showing the QR code and queue behind it
+- **AI Voice Announcer** — TTS announces "Next up, Juan, singing Tadhana by Moira"
+- **Smart HUD fade** — "Now Singing" and "Reserved" boxes fade to 55% after 5 seconds so lyrics stay visible
+- **Always-visible mini QR** — small QR + party code at the bottom-left
+- **Duet support** — announces "singing the boy part" / "girl part"
+- **Keyboard shortcuts** — `P` pause/play, `S` skip, `F` fullscreen, `M` minimize
+
+### 📱 Remote Controller (Mobile)
+
+- **Prominent Help Button** — Blue ❓ Help button on Remote header + inline link under the name.
+- **Change Party Code** — Easily switch to a different party via the header or the red button in the share section.
+- **Search or paste** — paste a YouTube link, or use our ultra-fast parallel search.
+- **Lightning-fast Search** — `Promise.any` fetches from multiple Piped instances simultaneously and returns the first successful result.
+- **Dynamic Recommendations** — refreshes every 15 minutes with fresh, trending karaoke searches.
+- **Karaoke-only search** — strict filtering: rejects official music videos, concerts, live performances.
+- **Voice search** — speak a song title to search hands-free.
+- **Duet detection** — automatically detects duets and asks "Boy Part or Girl Part?"
+- **Guest auto-naming** — no name? Automatically "Guest 123" (stable per device).
+
+### 🔒 Security
+
+- **Admin-locked controls** — pause, skip, stop, and volume are locked by default
+- **Admin password** — 8-character password per party, required to unlock controls
+- **Auto-lock** — controls re-lock after 1 day (24 hours) of inactivity
+- **Per-party tokens** — an admin token from party A cannot control party B
+- **Encrypted at rest** — admin passwords stored with AES-256-GCM
+- **Rate limits** — session creation, search, yt-info, admin login, host-verify, party-verify all rate-limited
+- **XSS-safe rendering** — all user content rendered with `textContent`-safe patterns and `data-*` attributes
+
+---
+
+&lt;a id=&quot;architecture&quot;&gt;&lt;/a&gt;
+## 🏗️ Architecture
 
 ```
+
 ┌──────────────────┐         ┌──────────────────┐         ┌──────────────────┐
 │                  │         │                  │         │                  │
 │   📱 Guest       │         │   📺 Host        │         │   🖥️  Backend    │
@@ -194,62 +192,61 @@ The system is multi-tenant — a single backend can host up to 300 simultaneous 
 │   Vercel CDN     │         │   Vercel CDN     │         │   Socket.IO      │
 │                  │         │                  │         │   Render         │
 └──────────────────┘         └──────────────────┘         └──────────────────┘
-           │                            │                            │
-           │                            │                            │
-           └────────────── REST ────────┴─────── Socket.IO ──────────┘
-           (state sync, search, admin, stats, FAQ)
+│                            │                            │
+│                            │                            │
+└────────────── REST ────────┴─────── Socket.IO ──────────┘
+(state sync, search, admin, stats, FAQ)
+
 ```
 
-Data flow:
+**Data flow:**
 
-1. Host opens host.html → verifies host code → registers as host role
-2. Guests join remote.html with party code → register as guest role
+1. Host opens `host.html` → verifies host code → registers as `host` role
+2. Guests join `remote.html` with party code → register as `guest` role
 3. Guest reserves a song → Socket.IO event → backend adds to queue → broadcasts state
-4. Host receives command: play → loads video in YouTube iframe
-5. Video ends or fails → host emits songEnded / videoFailed → backend pops next from queue
+4. Host receives `command: play` → loads video in YouTube iframe
+5. Video ends or fails → host emits `songEnded` / `videoFailed` → backend pops next from queue
 6. Admin unlocks controls with password → receives token → can now skip/stop/manage
-7. Landing page polls /api/stats every 15s → shows live online/party/visitor counts
-8. Any page → click ❓ or FAQ link → opens /faq page
+7. Landing page polls `/api/stats` every 15s → shows live online/party/visitor counts
+8. Any page → click ❓ or FAQ link → opens `/faq` page
 
 ---
 
-<a id="tech-stack"></a>
+&lt;a id=&quot;tech-stack&quot;&gt;&lt;/a&gt;
+## 🛠 Tech Stack
 
-🛠 Tech Stack
-
-Layer Technology Purpose
-Backend Runtime Node.js ≥ 18.17 ES modules, native fetch, AbortSignal.timeout
-Web Framework Express 4 REST API
-Realtime Socket.IO 4 Bidirectional events
-Video Embed YouTube IFrame API Video playback
-Search Piped API (Parallel) + YouTube Data API Karaoke catalog
-Frontend Vanilla HTML/CSS/JS Zero build step
-PWA Service Worker + Manifest Installable app
-Auth Custom token + SHA-256 + AES-256-GCM Admin security
-FAQ Static HTML + native <details> Zero-JS accordion
-Deploy: Backend Render Free tier compatible
-Deploy: Frontend Vercel Edge CDN
-
----
-
-<a id="prerequisites"></a>
-
-📋 Prerequisites
-
-· Node.js ≥ 18.17.0 (uses native fetch and AbortSignal.timeout)
-· npm (or yarn / pnpm)
-· Git
-· A Render account (free) for backend hosting
-· A Vercel account (free) for frontend hosting
-· (Optional) YouTube Data API key — for fallback search when Piped is down
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| **Backend Runtime** | Node.js ≥ 18.17 | ES modules, native `fetch`, `AbortSignal.timeout` |
+| **Web Framework** | Express 4 | REST API |
+| **Realtime** | Socket.IO 4 | Bidirectional events |
+| **Video Embed** | YouTube IFrame API | Video playback |
+| **Search** | Piped API (Parallel) + YouTube Data API | Karaoke catalog |
+| **Frontend** | Vanilla HTML/CSS/JS | Zero build step |
+| **PWA** | Service Worker + Manifest | Installable app |
+| **Auth** | Custom token + SHA-256 + AES-256-GCM | Admin security |
+| **FAQ** | Static HTML + native `<details>` | Zero-JS accordion |
+| **Deploy: Backend** | Render | Free tier compatible |
+| **Deploy: Frontend** | Vercel | Edge CDN |
 
 ---
 
-<a id="local-development"></a>
+&lt;a id=&quot;prerequisites&quot;&gt;&lt;/a&gt;
+## 📋 Prerequisites
 
-💻 Local Development
+- **Node.js ≥ 18.17.0** (uses native `fetch` and `AbortSignal.timeout`)
+- **npm** (or `yarn` / `pnpm`)
+- **Git**
+- A **Render** account (free) for backend hosting
+- A **Vercel** account (free) for frontend hosting
+- (Optional) **YouTube Data API key** — for fallback search when Piped is down
 
-1. Clone and install
+---
+
+&lt;a id=&quot;local-development&quot;&gt;&lt;/a&gt;
+## 💻 Local Development
+
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/your-username/videoke.git
@@ -301,7 +298,7 @@ http://localhost:5173/remote?party=XXXXXX Guest remote
 
 ---
 
-<a id="deployment"></a>
+&lt;a id=&quot;deployment&quot;&gt;&lt;/a&gt;
 
 🚀 Deployment
 
@@ -371,7 +368,7 @@ To display tip QR codes on the landing page and FAQ:
 
 ---
 
-<a id="environment-variables"></a>
+&lt;a id=&quot;environment-variables&quot;&gt;&lt;/a&gt;
 
 🔧 Environment Variables
 
@@ -384,7 +381,7 @@ ADMIN_SECRET No — Key for encrypting stored admin passwords
 
 ---
 
-<a id="project-structure"></a>
+&lt;a id=&quot;project-structure&quot;&gt;&lt;/a&gt;
 
 📂 Project Structure
 
@@ -410,14 +407,14 @@ videoke/
 │   ├── support-qr-gcash.png      # GCash tip QR
 │   ├── support-qr-maya.png       # Maya tip QR
 │   ├── support-qr-palawanpay.png # PalawanPay tip QR
-│   └── support-qr-gotyme.png     # GoTyme tip QR
+    └── support-qr-gotyme.png     # GoTyme tip QR
 ├── .gitignore                # Git ignore rules
 └── README.md                 # This file
 ```
 
 ---
 
-<a id="api-reference"></a>
+&lt;a id=&quot;api-reference&quot;&gt;&lt;/a&gt;
 
 📡 API Reference
 
@@ -449,7 +446,7 @@ GET /api/favorites?party=CODE Party's favorites
 
 Admin
 
-All admin endpoints require header X-Admin-Token: <token>.
+All admin endpoints require header X-Admin-Token: &lt;token&gt;.
 
 Method Path Description
 POST /api/admin/login Login with password
@@ -461,7 +458,7 @@ POST /api/admin/kick-all Disconnect all guests
 
 ---
 
-<a id="security"></a>
+&lt;a id=&quot;security&quot;&gt;&lt;/a&gt;
 
 🔒 Security
 
@@ -498,7 +495,7 @@ What's NOT in the code (privacy)
 
 ---
 
-<a id="changelog"></a>
+&lt;a id=&quot;changelog&quot;&gt;&lt;/a&gt;
 
 📝 Changelog
 
@@ -518,7 +515,7 @@ v3.8 — PWA First & Search Speed
 
 ---
 
-<a id="troubleshooting"></a>
+&lt;a id=&quot;troubleshooting&quot;&gt;&lt;/a&gt;
 
 🐛 Troubleshooting
 
@@ -529,7 +526,7 @@ Error: Cannot find module 'express'
 
 Frontend can't reach backend
 
-Error: "❌ Failed to create session"
+"❌ Failed to create session"
 → Check config.js backend URL, ensure Render is awake, and check CORS.
 
 Stats bar shows "—"
@@ -555,7 +552,7 @@ Videos won't play or stuck on "Video Unavailable"
 
 Admin login fails
 
-→ "Wrong password" — case-sensitive; copy-paste directly.
+"Wrong password" — Case-sensitive; copy-paste directly.
 
 "Install App" button not showing
 
@@ -563,7 +560,7 @@ Admin login fails
 
 ---
 
-<a id="faq"></a>
+&lt;a id=&quot;faq&quot;&gt;&lt;/a&gt;
 
 ❓ FAQ
 
@@ -584,7 +581,7 @@ A: Browsers automatically pause video playback when you switch apps to save batt
 
 ---
 
-<a id="contributing"></a>
+&lt;a id=&quot;contributing&quot;&gt;&lt;/a&gt;
 
 🤝 Contributing
 
@@ -598,7 +595,7 @@ A: Browsers automatically pause video playback when you switch apps to save batt
 
 ---
 
-<a id="support-the-developer"></a>
+&lt;a id=&quot;support-the-developer&quot;&gt;&lt;/a&gt;
 
 💝 Support the Developer
 
@@ -606,40 +603,40 @@ VIDEoke YT is built and maintained by Steve as a free gift to the karaoke-loving
 
 No fees. No ads. No paywall. No signup. Forever.
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="./frontend/support-qr-gcash.png" alt="GCash QR" width="160" /><br>
-      <b>💙 GCash</b>
-    </td>
-    <td align="center">
-      <img src="./frontend/support-qr-maya.png" alt="Maya QR" width="160" /><br>
-      <b>💚 Maya</b>
-    </td>
-    <td align="center">
-      <img src="./frontend/support-qr-palawanpay.png" alt="PalawanPay QR" width="160" /><br>
-      <b>💛 PalawanPay</b>
-    </td>
-    <td align="center">
-      <img src="./frontend/support-qr-gotyme.png" alt="GoTyme QR" width="160" /><br>
-      <b>🩵 GoTyme</b>
-    </td>
-  </tr>
-</table>
+&lt;table&gt;
+  &lt;tr&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gcash.png&quot; alt=&quot;GCash QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💙 GCash&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-maya.png&quot; alt=&quot;Maya QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💚 Maya&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-palawanpay.png&quot; alt=&quot;PalawanPay QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;💛 PalawanPay&lt;/b&gt;
+    &lt;/td&gt;
+    &lt;td align=&quot;center&quot;&gt;
+      &lt;img src=&quot;./frontend/support-qr-gotyme.png&quot; alt=&quot;GoTyme QR&quot; width=&quot;160&quot; /&gt;&lt;br&gt;
+      &lt;b&gt;🩵 GoTyme&lt;/b&gt;
+    &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;
 
 📱 Scan any QR with your phone camera
 
 💝 Every tip — no matter how small — keeps the servers running and the songs playing.
 
-</div>
+&lt;/div&gt;
 
 Thank you! 🙏🎶
 
 ---
 
-<a id="license"></a>
+&lt;a id=&quot;license&quot;&gt;&lt;/a&gt;
 
 📄 License
 
@@ -669,7 +666,7 @@ SOFTWARE.
 
 ---
 
-<a id="credits"></a>
+&lt;a id=&quot;credits&quot;&gt;&lt;/a&gt;
 
 🙏 Credits
 
@@ -682,7 +679,7 @@ SOFTWARE.
 
 ---
 
-<div align="center">
+&lt;div align=&quot;center&quot;&gt;
 
 🎤 Happy singing! 🎶
 
@@ -692,19 +689,4 @@ Made with ❤️ by Steve
 
 🎉 100% free · No ads · No trackers · Forever
 
-</div>
-
----
-
-🛠 What I Fixed
-
-Issue Fix
-HTML entities everywhere (&lt;, &gt;, &quot;, &amp;) Unescaped to real <, >, ", & so the centered HTML tables/images render
-Empty badge links [](https://nodejs.org) Restored proper shields.io badges
-Broken section headings — 9 sections missing ## (Deployment, Environment Variables, Project Structure, API Reference, Troubleshooting, FAQ, Contributing, Support the Developer, Credits) Added ##
-Broken numbered headings — 2. Start the backend was plain text Changed to ### 2. Start the backend to match ### 1.
-Broken deployment sub-headings — Backend → Render, Frontend → Vercel, Connect the two, Support QR images were plain text Added ###
-Pseudo-tables (URLs, Render/Vercel fields, env vars, API reference, rate limits) rendered as ugly wrapped text Converted all 10 to proper Markdown tables
-Middle-dot bullets (·) in Changelog, Troubleshooting, Credits Replaced with - Markdown bullets
-Troubleshooting sections — problem titles were plain lines Converted to ### headings
-API Reference sub-sections — plain labels Converted to ### headings
+&lt;/div&gt;
